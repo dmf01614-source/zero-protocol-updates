@@ -5,7 +5,79 @@ from aiohttp import web
 from . import config
 from .save_guard import checked_path
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
+HISTORY = [
+ {
+  "version": "1.0.3",
+  "date": "2026-12-18",
+  "title": "GM 增加更新日志",
+  "items": [
+   "打开右下角「检查更新」，点「更新日志」即可查看历次改动。",
+   "升级成功后，开机动画结束时自动显示本次更新。同一版本只提示一次。",
+   "历史记录已保存在本机，离线也能查看。GitHub 和百度网盘补丁内均附有「更新日志.txt」。"
+  ]
+ },
+ {
+  "version": "1.0.2",
+  "date": "2026-12-18",
+  "title": "前线协议、商城与红玉语音",
+  "items": [
+   "修复前线协议的购买入口和钻石标价，移除加载失败的宣传海报。陆运加赠 500 采购币、5 张快速训练契约和 1 张誓约之证，空运加赠双份，升级空运补齐差额。",
+   "修复装扮礼包右侧分类滚动时回跳，以及新号三封欢迎邮件互相影响未读提示的问题。",
+   "再次调高红玉日语语音的音量，保留 03 原版誓约录音。修正「绯星之约」首日头像取景。",
+   "GM 增加 GitHub 网络提示和百度网盘离线安装指引。"
+  ]
+ },
+ {
+  "version": "1.0.1",
+  "date": "2026-12-18",
+  "title": "装扮常驻与手动检查",
+  "items": [
+   "GM 右下角增加「检查更新」，可查看版本、暂停或恢复自动更新。",
+   "可购买的装扮取消排期，保留原价及购买限制。汉阳造 88 式「心塑之形」和「致群星」各 2450 钻石，购买后从邮件领取。",
+   "格林娜的好感度气泡每天最多互动 5 次，北京时间零点重置，重新登录不会刷新。",
+   "调高红玉 37 段日语语音的音量，同步游戏和 GM 试听。"
+  ]
+ },
+ {
+  "version": "1.0.0",
+  "date": "2026-12-18",
+  "title": "私服自动更新上线",
+  "items": [
+   "启动 GM 时检查私服更新，验证签名后安装。保留玩家存档、自定义立绘和个人设置。",
+   "游戏设置增加「教学助手」开关，修复编成引导点击失效、重复提示和好友教学红点问题。",
+   "统一红玉语音音量。合并「誓约」与「缔约」，戴戒指时播放 03 原版录音，保留「誓约后」。"
+  ]
+ }
+]
+
+
+def _history(ack=None):
+    """Read local notes even when there is no network. Persist per installation, not per browser session."""
+    state = _status()
+    result = dict(entries=HISTORY, current=None, pending=False)
+    if state["installed"]:
+        import zero_update as update
+        try:
+            version = update.read(update.STATE)["version"]
+            number = update.ver(version)
+            result["current"] = version
+            if version == VERSION and not update.PENDING.exists() and HISTORY and HISTORY[0]["version"] == version:
+                marker = update.safe(update.CACHE / "changelog-seen.json")
+                try:
+                    seen = update.ver(update.read(marker)["version"]) if marker.is_file() else ()
+                except (ValueError, TypeError, KeyError):
+                    seen = ()
+                if ack == version:
+                    if seen < number:
+                        update.atomic(marker, update.raw({"version": version}))
+                    return {"ok": True}
+                result["pending"] = seen < number
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+            pass
+    if ack is not None:
+        raise web.HTTPConflict()
+    return result
 
 
 def _status():
@@ -44,6 +116,10 @@ def attach(app):
         if req.content_type != "application/json" or req.content_length is None or req.content_length > 64:
             raise web.HTTPBadRequest()
         obj = await req.json()
+        if obj == {"action":"history"}:
+            return web.json_response(_history())
+        if obj == {"action":"seen", "version":VERSION}:
+            return web.json_response(_history(VERSION))
         if obj not in ({"action":"check"}, {"action":"resume"}, {"action":"pause"}):
             raise web.HTTPBadRequest()
         if gate.locked():

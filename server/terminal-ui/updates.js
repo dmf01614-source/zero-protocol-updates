@@ -5,12 +5,11 @@
   const box = document.createElement("dialog");
   box.id="zp-updates"; box.className="zp-window";
   box.setAttribute("aria-labelledby","zp-updates-title");
-  box.setAttribute("aria-describedby","zp-network");
-  box.innerHTML='<header class="zp-head"><div><small>ZERO PROTOCOL　/　GITHUB</small><h2 id="zp-updates-title">私服更新</h2></div><button class="btn btn-sm" id="zp-close">关闭</button></header>'+
-    '<section><div class="zp-versions"><div>当前版本<strong id="zp-local">—</strong></div><div>最新版本<strong id="zp-remote">—</strong></div></div>'+
+  box.innerHTML='<header class="zp-head"><div><small>ZERO PROTOCOL　/　GITHUB</small><h2 id="zp-updates-title">私服更新</h2></div><button class="btn btn-sm" type="button" id="zp-switch" aria-controls="zp-log">更新日志</button><button class="btn btn-sm" id="zp-close">关闭</button></header>'+
+    '<section id="zp-main"><div class="zp-versions"><div>当前版本<strong id="zp-local">—</strong></div><div>最新版本<strong id="zp-remote">—</strong></div></div>'+
     '<div id="zp-result" role="status" aria-live="polite"></div><p id="zp-detail"></p>'+
     '<aside id="zp-network" role="note"><b>网络提示</b><span>更新包从 GitHub 下载。如访问不稳定，请提前开启 VPN，并保持连接直到下载完成。</span></aside>'+
-    '<footer><button class="btn" hidden id="zp-auto"></button><button class="btn btn-primary" id="zp-refresh">重新检查</button></footer></section>';
+    '<footer><button class="btn" hidden id="zp-auto"></button><button class="btn btn-primary" id="zp-refresh">重新检查</button></footer></section><section id="zp-log" aria-label="历次更新" hidden></section>';
   document.body.append(box);
   const refresh=$("zp-refresh"), auto=$("zp-auto"), result=$("zp-result"), detail=$("zp-detail");
   let busy=false, state=null;
@@ -54,7 +53,96 @@
       detail.textContent="请确认 GM 已重启且本地服务可用。";
     }finally{busy=false;refresh.disabled=auto.disabled=false}
   }
-  button.onclick=()=>{if(!box.open)box.showModal();send("check")};
+  const view=$("zp-main"),log=$("zp-log"),switcher=$("zp-switch"),heading=$("zp-updates-title");
+  let journal=null, requested=null, manual=false, acknowledging=false;
+  async function local(body){
+    const response=await fetch("/api/zero-update",{
+      method:"POST",headers:{"Content-Type":"application/json","X-Griffin-Request":"1"},
+      body:JSON.stringify(body),signal:AbortSignal.timeout(6000)
+    });
+    if(!response.ok)throw Error("local");
+    return response.json();
+  }
+  function entries(){
+    if(!requested)requested=local({action:"history"}).then(row=>{
+      if(!Array.isArray(row.entries)||!row.entries.length)throw Error("empty");
+      journal=row;
+      return row;
+    }).catch(error=>{requested=null;throw error});
+    return requested;
+  }
+  function tab(notes){
+    view.hidden=notes;log.hidden=!notes;
+    heading.textContent=notes?"更新日志":"私服更新";
+    switcher.textContent=notes?"检查更新":"更新日志";
+    switcher.setAttribute("aria-controls",notes?"zp-main":"zp-log");
+    box.classList.toggle("zp-reading",notes);
+    if(!box.open)box.showModal();
+    box.scrollTop=0;
+  }
+  function add(parent,tag,text,css){
+    const el=document.createElement(tag);
+    if(css)el.className=css;
+    el.textContent=text;
+    parent.append(el);
+    return el;
+  }
+  function draw(row,first){
+    log.replaceChildren();
+    const active=row.entries.find(e=>e.version===row.current)||row.entries[0];
+    add(log,"p",first?"已更新至 v"+active.version+"　·　本次更新":"已收录 "+row.entries.length+" 个版本　·　点击版本查看详情","zp-caption");
+    for(const entry of row.entries){
+      const item=add(log,"details","");
+      item.open=entry===active;
+      const top=add(item,"summary","");
+      add(top,"span","v"+entry.version,"zp-number");
+      add(top,"span",entry.title,"zp-topic");
+      add(top,"time",entry.date);
+      if(entry.version===row.current)add(top,"span","当前","zp-tag");
+      const list=add(item,"ul","");
+      for(const line of entry.items)add(list,"li",line);
+    }
+    log.scrollTop=0;
+    acknowledge();
+  }
+  async function acknowledge(){
+    if(acknowledging||!journal?.pending||!box.open||log.hidden||document.hidden||!log.querySelector("details[open]"))return;
+    acknowledging=true;
+    try{
+      const result=await local({action:"seen",version:journal.current});
+      if(result.ok)journal.pending=false;
+    }catch{
+      const caption=log.querySelector(".zp-caption");
+      if(caption)caption.textContent="已显示本次更新，阅读状态未保存。";
+    }finally{acknowledging=false}
+  }
+  async function showLog(){
+    tab(true);
+    log.textContent="正在读取本地更新日志…";
+    try{
+      const row=await entries();
+      if(box.open&&!log.hidden)draw(row,false);
+    }catch{log.textContent="未能读取更新日志，请关闭后重试。"}
+  }
+  function automatic(){
+    if(manual||!journal?.pending||document.hidden||document.querySelector("dialog[open]"))return;
+    manual=true;
+    tab(true);
+    draw(journal,true);
+  }
+  function start(){
+    entries().then(automatic).catch(()=>{});
+    document.addEventListener("close",automatic,true);
+    document.addEventListener("visibilitychange",()=>{automatic();acknowledge()});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
+  else start();
+  switcher.onclick=()=>{
+    manual=true;
+    if(log.hidden)showLog();
+    else {tab(false);if(!state&&!busy)send("check")}
+  };
+  button.onclick=()=>{manual=true;tab(false);send("check")};
   refresh.onclick=()=>send("check");
   auto.onclick=()=>{if(state)send(state.automatic?"pause":"resume")};
 })();

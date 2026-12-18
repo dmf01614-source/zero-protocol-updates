@@ -1,5 +1,5 @@
 {
- "version": "1.0.2",
+ "version": "1.0.3",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "70dd5e8ce7d1f79abfe7bbf1516d3242c0cff83c4b0cd5e8588d23f9ddbadb6a"
+   "sha256": "77d429d0e3597d553fb812f76e73bac8106c74a931a8c526c58afbbbe8b37121"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -35,11 +35,11 @@
   },
   "terminal-ui/updates.css": {
    "base": null,
-   "sha256": "055dd7289be4b22d8e2b1b8885ee2e5f3a5ea7b88d849f64eb71112eef5d41b6"
+   "sha256": "f6b5b232f4f6110bb26ca2987d3b2dd0e71c162b3cd4f16241298a9cc4ff5991"
   },
   "terminal-ui/updates.js": {
    "base": null,
-   "sha256": "887eb0447fadcd9b00ef22f9e15b32a25a74db6c70a4a4dd2de65c0715873da7"
+   "sha256": "62ff61cf7f31b08394ddcec12598d22a76f5b72bc05a48c74c755e6cb4ede7d0"
   },
   "client_patch/griffin_mall_scroll.lua": {
    "base": null,

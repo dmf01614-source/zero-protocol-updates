@@ -12,3 +12,30 @@
 #zp-check:before{content:"↻";font-size:13px;margin-right:4px}
 #zp-network{margin:12px 0 16px;padding:10px 12px;border-left:3px solid var(--amber);background:var(--surface);color:var(--silver);line-height:1.65}
 #zp-network b{display:block;margin-bottom:2px;color:var(--white);font-weight:600}
+
+#zp-updates [hidden]{display:none!important}
+#zp-updates .zp-head{flex-wrap:wrap;gap:8px}
+#zp-updates .zp-head h2{line-height:1.55}
+#zp-updates #zp-switch{color:var(--white);border-color:var(--amber);background:var(--amber-soft)}
+#zp-updates #zp-switch:hover{background:var(--hover)}
+#zp-updates.zp-reading{width:min(650px,94vw);overflow:hidden}
+#zp-updates #zp-log{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 18px 18px;line-height:1.7;user-select:text}
+#zp-log .zp-caption{font-size:13px;color:var(--silver);margin:0 0 12px}
+#zp-log details{border:1px solid var(--line);background:var(--card);margin:0}
+#zp-log details+details{margin-top:8px}
+#zp-log details[open]{border-color:var(--line-hi);box-shadow:inset 3px 0 var(--amber)}
+#zp-log summary{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;cursor:pointer;padding:12px 14px;list-style:none;user-select:none}
+#zp-log summary::-webkit-details-marker{display:none}
+#zp-log summary:focus-visible{outline:1px solid var(--amber);outline-offset:-1px}
+#zp-log summary:hover{background:var(--hover)}
+#zp-log summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--silver);border-bottom:2px solid var(--silver);transform:rotate(-45deg);margin:0 2px}
+#zp-log details[open] summary::before{transform:rotate(45deg)}
+#zp-log .zp-number{font:700 15px var(--mono);color:var(--white)}
+#zp-log .zp-topic{flex:1 1 180px;color:var(--white);font-size:14px;font-weight:600}
+#zp-log time{color:var(--silver);font:12px var(--mono)}
+#zp-log .zp-tag{font-size:11px;color:var(--white);background:var(--amber-soft);border:1px solid var(--amber);padding:0 6px}
+#zp-log ul{margin:0 16px 0 18px;padding:10px 0 14px 20px;border-top:1px solid var(--line);color:var(--silver);list-style:disc}
+#zp-log li{padding-left:2px;line-height:1.75}
+#zp-log li+li{margin-top:6px}
+#zp-log li::marker{color:var(--amber)}
+@media(max-width:530px){#zp-log .zp-topic{flex-basis:100%;order:3}#zp-log time{margin-left:auto}#zp-updates section{padding:12px}}
