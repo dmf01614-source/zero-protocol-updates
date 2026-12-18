@@ -5,7 +5,7 @@ from aiohttp import web
 from . import config
 from .save_guard import checked_path
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 
 def _status():

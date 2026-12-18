@@ -5,9 +5,11 @@
   const box = document.createElement("dialog");
   box.id="zp-updates"; box.className="zp-window";
   box.setAttribute("aria-labelledby","zp-updates-title");
+  box.setAttribute("aria-describedby","zp-network");
   box.innerHTML='<header class="zp-head"><div><small>ZERO PROTOCOL　/　GITHUB</small><h2 id="zp-updates-title">私服更新</h2></div><button class="btn btn-sm" id="zp-close">关闭</button></header>'+
     '<section><div class="zp-versions"><div>当前版本<strong id="zp-local">—</strong></div><div>最新版本<strong id="zp-remote">—</strong></div></div>'+
     '<div id="zp-result" role="status" aria-live="polite"></div><p id="zp-detail"></p>'+
+    '<aside id="zp-network" role="note"><b>网络提示</b><span>更新包从 GitHub 下载。如访问不稳定，请提前开启 VPN，并保持连接直到下载完成。</span></aside>'+
     '<footer><button class="btn" hidden id="zp-auto"></button><button class="btn btn-primary" id="zp-refresh">重新检查</button></footer></section>';
   document.body.append(box);
   const refresh=$("zp-refresh"), auto=$("zp-auto"), result=$("zp-result"), detail=$("zp-detail");
@@ -31,7 +33,7 @@
       detail.textContent=state.checked+"　·　已验证发布签名。"+mode;
     }else{
       result.textContent="未能连接 GitHub 或验证版本清单";
-      detail.textContent="当前版本仍可使用，请稍后重试。"+mode;
+      detail.textContent="当前版本仍可使用。也可从百度网盘「零号协议-免解压整合版」下载新版补丁，退出游戏和 GM 后按包内说明安装。"+mode;
     }
   }
   async function send(action){

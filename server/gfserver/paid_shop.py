@@ -123,17 +123,92 @@ def _catalog():
     return None, {}, {}
 
 
-def _reply():
+# Extra items for the offline pass. A direct air purchase includes both portions.
+_PASS_EXTRA = ((41, "采购币", 500), (8, "快速训练契约", 5), (7, "誓约之证", 1))
+
+
+def _pass_extra(tier):
+    factor = 2 if tier == 1 else 1
+    return [(key, name, qty * factor) for key, name, qty in _PASS_EXTRA]
+
+
+def _pass_offers(now=None):
+    """Use the season's two CN channel tables. A pass has three mutually related offers."""
+    from . import battlepass
+    season, window = battlepass.current(now)
+    if not season:
+        return {}, {}
+    start, end = window
+    unlock = str(season["unlock_itemid"]).split(";")
+    if len(unlock) != 2:
+        return {}, {}
+    titles = ("陆运物资", "空运物资", "追加空运物资")
+    offers, tiers = {}, {}
+    for field in ("paid_productid", "paid_productid_discount"):
+        for entry in str(season.get(field) or "").split(";"):
+            channel, _, ids = entry.partition(":")
+            if channel not in ("cn_mica", "cn_mica_pc"):
+                continue
+            keys = ids.split(",")
+            if len(keys) != 3:
+                continue
+            for tier, pid in enumerate(keys):
+                if not pid.isdecimal():
+                    continue
+                row = _point_mall().get(int(pid), {})
+                prize = quests.prizes().get(int(row.get("prize_id") or 0), {})
+                items = str(prize.get("item_ids") or "").split(",")
+                token = unlock[int(tier != 0)]
+                cost = int(row.get("gem") or 0)
+                if row.get("type") != BATTLE_PASS or cost <= 0 or token+"-1" not in items:
+                    continue
+                extra = "、".join(f"{name}×{n}" for _,name,n in _pass_extra(tier))
+                label = titles[tier] + ("（补发差额" if tier == 2 else "（加赠") + extra + "）"
+                offers[pid] = dict(id=pid, third_product_id="zp_pass_"+pid, product_type=str(BATTLE_PASS),
+                                   title=label, description="本期前线协议"+label,
+                                   price=str(cost), channel_id=channel, gem=str(cost),
+                                   sale_starttime=start, sale_endtime=end+1, is_show="1", rotate_switch="",
+                                   qa_starttime=False, qa_endtime=False, xsolla_sku="", xsolla_limit="")
+                tiers[pid] = (season, tier)
+    return offers, tiers
+
+
+def _with_pass(data, now):
+    # Never offer an imported region's product ID without a corresponding reward.
+    keep = [p for key,p in data.items() if key.isdigit() and int(p["product_type"]) != BATTLE_PASS]
+    keep.extend(_pass_offers(now)[0].values())
+    return {**{str(i): p for i,p in enumerate(keep)}, **{k:v for k,v in data.items() if not k.isdigit()}}
+
+
+def _check_pass(state, product, now):
+    from . import battlepass
+    option = _pass_offers(now)[1].get(str(product["id"]))
+    if not option:
+        return "该期前线协议已结束。"
+    season, tier = option
+    battlepass._record(state, season, now)
+    items = battlepass.pt_items(state, now)
+    basic, advanced = (items.get(k, 0) for k in season["unlock_itemid"].split(";"))
+    if advanced:
+        return "本期已解锁空运物资。"
+    if basic and tier != 2:
+        return "已解锁陆运物资，请选择追加空运。"
+    if not basic and tier == 2:
+        return "请先解锁陆运物资。"
+    return None
+
+
+def _reply(now=None):
     if not PRODUCTS_FILE.is_file():
         return {"Err_No": 100, "Err_Msg": ""}
     if config._CN_CLIENT:
-        return _catalog()[0]
+        return _with_pass(_catalog()[0], now)
     return _load(PRODUCTS_FILE, PRODUCTS_FILE.stat().st_mtime_ns)
 
 
-def products():
+def products(now=None):
     """{product id: product} from the saved list."""
-    return {str(p["id"]): p for k, p in _reply().items() if k.isdigit() and isinstance(p, dict)}
+    return {str(p["id"]): p for k, p in _reply(now).items() if k.isdigit() and isinstance(p, dict)}
 
 
 @lru_cache(maxsize=1)
@@ -157,11 +232,12 @@ def product_list():
     return out
 
 
-def _find(pid):
+def _find(pid, now=None):
     pid = str(pid or "")
     pid = _catalog()[1].get(pid, pid)
-    found = products().get(pid)
-    return found or next((p for p in products().values() if p.get("third_product_id") == pid), None)
+    available = products(now)
+    found = available.get(pid)
+    return found or next((p for p in available.values() if p.get("third_product_id") == pid), None)
 
 
 def _supply(product):
@@ -237,7 +313,7 @@ def buy(state, body, now=None, request_id=""):
     with the wallet so a retry returns the current balances without settling the purchase again.
     """
     now = int(now or time.time())
-    product = _find((body or {}).get("product_id"))
+    product = _find((body or {}).get("product_id"), now)
     if product is None:
         return json.dumps({"gem_buy": 0, "reason": "This item isn't on sale offline."})
     kind = int(product.get("product_type") or 0)
@@ -262,6 +338,10 @@ def buy(state, body, now=None, request_id=""):
     cost = price(product)
     if int(ui.get("gem") or 0) < cost:
         return json.dumps({"gem_buy": 0, "reason": f"Not enough gems: this costs {cost}."})
+    if config._CN_CLIENT and kind == BATTLE_PASS:
+        error = _check_pass(state, product, now)
+        if error:
+            return json.dumps({"gem_buy": 0, "reason": error}, ensure_ascii=False)
     res_cost = resource_price(product)
     short = [RES_NAMES[r] for r, n in res_cost.items() if int(ui.get(r) or 0) < n]
     if short:
@@ -308,10 +388,25 @@ def buy(state, body, now=None, request_id=""):
     elif kind == BATTLE_PASS and int(row.get("prize_id") or 0):
         from . import squads
         prize = quests.prizes().get(int(row["prize_id"]), {})
-        quests.grant(state, quests._reward(prize))
-        ids = [x.partition("-")[0] for x in str(prize.get("item_ids") or "").split(",") if x.strip()]
+        package = quests._reward(prize)
+        mailed = False
+        if config._CN_CLIENT:
+            _, tier = _pass_offers(now)[1][str(product["id"])]
+            extra = _pass_extra(tier)
+            coins = int(squads._item(state, "41")["number"])
+            if coins + extra[0][2] > 300000:
+                # Leave a full wallet alone and let the player collect the coins later.
+                quests.send_mail(state, MAIL_PAY_PACKAGE, product["id"], "前线协议追加采购币",
+                                 {"item_ids": f"41-{extra[0][2]}"}, now)
+                extra, mailed = extra[1:], True
+            package = quests._merge([package, {"item_ids": ",".join(f"{key}-{n}" for key,_,n in extra)}])
+        quests.grant(state, package)
+        ids = [x.partition("-")[0] for x in str(package.get("item_ids") or "").split(",") if x.strip()]
         items = {i: int(squads._item(state, i)["number"]) for i in ids}
-        return json.dumps({"gem_buy": 1, "gem": int(ui["gem"]), "cost": cost, "items": items})
+        receipt = {"gem_buy": 1, "gem": int(ui["gem"]), "cost": cost, "items": items}
+        if mailed:
+            receipt["mailed"] = 1
+        return json.dumps(receipt)
     elif int(row.get("prize_id") or 0):
         quests._prize_mail(state, MAIL_PAY_PACKAGE, product["id"], product.get("title") or "", row["prize_id"])
         return json.dumps({"gem_buy": 1, "gem": int(ui["gem"]), "cost": cost, "mailed": 1})
@@ -345,9 +440,10 @@ def claimed_pack_ids(state, original):
     """Project the pack history for client display without modifying the saved user record."""
     if not config._CN_CLIENT:
         return original
+    available = products()
     extra = [str(pid) for pid, rec in (state.get("_paid_bought") or {}).items()
-             if int(rec.get("n") or 0) > 0 and str(pid) in products()
-             and int(products()[str(pid)]["product_type"]) == GEM_PACK and _supply(products()[str(pid)])]
+             if int(rec.get("n") or 0) > 0 and str(pid) in available
+             and int(available[str(pid)]["product_type"]) == GEM_PACK and _supply(available[str(pid)])]
     if not extra:
         return original
     ids = [x.strip() for x in str(original or "").split(",") if x.strip() not in ("", "0")]
@@ -360,9 +456,10 @@ def quota_rows(state, now=None):
     uid = str(state["user_info"].get("user_id", ""))
     out = {}
     aliases = _catalog()[1]
+    available = products(now)
     for old_pid, rec in _bought(state).items():
         pid = aliases.get(old_pid, old_pid)
-        product = products().get(pid)
+        product = available.get(pid)
         n = _count(state, product, now) if product else 0
         if n:
             last = max(int(rec.get("last") or 0), int(out.get(pid, {}).get("last_buy_time") or 0))
