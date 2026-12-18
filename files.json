@@ -1,0 +1,378 @@
+{
+ "version": "1.0.0",
+ "files": {
+  "gfserver/voice_editor.py": {
+   "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
+   "sha256": "31957cb37dbbaf65a74a8ffd43df986eaa1d55ecd0fd64281e49b77851133897"
+  },
+  "client_patch/griffin_teaching.lua": {
+   "base": null,
+   "sha256": "3fabe17d07a2d836bc96f8f811351f4026ce49b049742ca718d1cf8fc31cd073"
+  },
+  "mods/griffin_unit_8037/art/voice/ACCEPT.adx": {
+   "base": "367153e29093968dcdc7ab53436400b338d0f2c43f88fe5f8c7efdcbb7bd4748",
+   "sha256": "d3bcb50c22ed15096a3294b036bbd5a29b6b3fd6152381ffee9abd6196c23cc7"
+  },
+  "mods/griffin_unit_8037/art/voice/AGREE.adx": {
+   "base": "0aaa54a42f09514d77729fec5e9cbce5cdcd01413c3611ea33a38ad0d4286ca0",
+   "sha256": "70e0b42160c0fcc502d042b6b7122653296aeedeb5dbe7400061daacf6e5fb4b"
+  },
+  "mods/griffin_unit_8037/art/voice/ALLHALLOWS.adx": {
+   "base": "6a367abbc193f0372737ec6960e37ece2e0cb42b76a4c580e2b368ca7f35e819",
+   "sha256": "8742d17c307c707ce80f25a0c4a70da4e5206bed1b380adf50eab29eb7327a12"
+  },
+  "mods/griffin_unit_8037/art/voice/APPRECIATE.adx": {
+   "base": "5b3818a94a101980c4a7450f3eb4fdbcb4a141011f13830f069f2295fdf1237c",
+   "sha256": "dbf883083aed208c04063d051e80b321790ef83d6a00391b9b5815a9ed778009"
+  },
+  "mods/griffin_unit_8037/art/voice/ATTACK.adx": {
+   "base": "76b3a4dc68b7663017d3f83370ffa6760ca9338de0800a4ad8905216d6730e28",
+   "sha256": "645aad6ee9d1b37be3ee0269d130b0981519690c3969a5ef6411fa6f43f16b92"
+  },
+  "mods/griffin_unit_8037/art/voice/BLACKACTION.adx": {
+   "base": "35cccc90c45ddc72d3371d70549a97e9bb13cd8c62a1adba53f43ead2b9c0b45",
+   "sha256": "b6dfadb8a429e6c77271da50f4247899ba49a3fcf1523ea043198fab52c91e4d"
+  },
+  "mods/griffin_unit_8037/art/voice/BREAK.adx": {
+   "base": "38adbaaaf469b45aad21628a8f219ee0ecaf678af13e71b025f6b827ca7563ca",
+   "sha256": "1b989bd3a44dd021f2fc946ee75df78367e13d30f9976d677bb40861fa8de7e7"
+  },
+  "mods/griffin_unit_8037/art/voice/BUILDOVER.adx": {
+   "base": "420c834404650c02e48ba6aeb035ddf2a0a1f51eeff044cec66bcb73f28e3c2f",
+   "sha256": "fc744a7f7067b3ee3cc673537aa812829f147f8eb7ce05a6a68cac5038094932"
+  },
+  "mods/griffin_unit_8037/art/voice/CHRISTMAS.adx": {
+   "base": "f13258af5a312d2be829a59e4c9be29eb0db6d0f653e627dbe2b100a0f849343",
+   "sha256": "d41cb1d6f28a066a6d03dd1ca0936f783f6952f34a19093af33e4c9f7d653a2a"
+  },
+  "mods/griffin_unit_8037/art/voice/COMBINE.adx": {
+   "base": "329ac03743609a977d9a8c2a4c81631353140cdf448213a5cc1c3292b14c8091",
+   "sha256": "3482731c46ec26ad3c501b5fff29f4ef9e1a04cddc25c32fe7845cc4b01cf6b1"
+  },
+  "mods/griffin_unit_8037/art/voice/DEFENSE.adx": {
+   "base": "0fa8e950ee7b9c6e25f0c8c51aa4ad95f5f5e29cdf63adc779f815811fdb49ce",
+   "sha256": "8400c57f9c6d03827fc4aad5d5614c22be4398936e872bcc43d825f195737cb1"
+  },
+  "mods/griffin_unit_8037/art/voice/DIALOGUE1.adx": {
+   "base": "fa9ca49cf88533f78a82a3039133803f3966a5e5b09c4cc0ff434ed983faa82c",
+   "sha256": "74e716d55e9f4200ab0ce214373226b5f47669d5b68d6821a147c276bb37acee"
+  },
+  "mods/griffin_unit_8037/art/voice/DIALOGUE2.adx": {
+   "base": "1cc51f3be35495523e45e410b0f855d8e2f4efb70e2233f9c3bb3173f5668e16",
+   "sha256": "94bda4b93fa3ba77e77dc17c6da5e9ffdc068d09fc6d6071dc2e111ca70f7111"
+  },
+  "mods/griffin_unit_8037/art/voice/DIALOGUE3.adx": {
+   "base": "0f57d10d6eb6603f1abeef05a3fb59f61ae3da548cc1156c6880cf2ee3035f08",
+   "sha256": "786c7d10a9a18161ce7e2992ada897e5da347195facebdbed53ff8f8ec30658a"
+  },
+  "mods/griffin_unit_8037/art/voice/DIALOGUEWEDDING.adx": {
+   "base": "4117f977c6a5706abf8ddea3e943811742065191e8510e46eb46e41dbcc9ab6d",
+   "sha256": "6365fb23e1144e31c528e5c47c4671519a2fadb2af8663542b7d8cc1529911f3"
+  },
+  "mods/griffin_unit_8037/art/voice/FEED.adx": {
+   "base": "b7c73a6e0210de0cc2e621baf93fd98f429e6ddae3e7f9ca1c5a3e6e4a3b58a1",
+   "sha256": "7271175c8939233f9922ed8b5da147cbb71f0a2925d15b8de5eda11c81cbbab9"
+  },
+  "mods/griffin_unit_8037/art/voice/FEELING.adx": {
+   "base": "4a2d92ee6e82f01fcc63c87bcc2cb9ef2320d0b61813c74d8cad479b9b500162",
+   "sha256": "3b56b65b24476bac802820ff952a454a134640083d10dfca7e0074d72bdd7078"
+  },
+  "mods/griffin_unit_8037/art/voice/FIX.adx": {
+   "base": "84f35a0f3cda59d52633bc6b834ee033bfe098b8afe183d4e3feeae9d01793bf",
+   "sha256": "2ce8676fc7b9efe8624275fd9a352ecc9824cf5715947d384a914d0cc2b15b29"
+  },
+  "mods/griffin_unit_8037/art/voice/FORMATION.adx": {
+   "base": "cf03f8a27c2c98cefe2159c8041b50154a2ba479e6c3629e1c29f957f38c8b04",
+   "sha256": "1498a844a2ba325a7da5d9528971779e73069a38c2209d54fc253ebc4ff58dd6"
+  },
+  "mods/griffin_unit_8037/art/voice/GAIN.adx": {
+   "base": "6834092ada0b904feb943607cfdd93fb61a3dae4007b333624fea895e5df3d2e",
+   "sha256": "b4b9df5b58c3adaf3ee6fcb004f1255c603cb99e279f24615801dfed57707e3f"
+  },
+  "mods/griffin_unit_8037/art/voice/GOATTACK.adx": {
+   "base": "c2491e0e0f590db09b5affc23ce698c41100e14690a6c478f9bdc84fc483f482",
+   "sha256": "7158b1385ec9b25007bf6cc41349c44bfa8436f2939240a6cae079d8ede03b47"
+  },
+  "mods/griffin_unit_8037/art/voice/HELLO.adx": {
+   "base": "b70f7fa2144b389c812f11451119523c4136ad4c6a47beb56324a1506f08c0aa",
+   "sha256": "22b27ed53342ceb767fd8e417415fabaa63da9ecba44fea81971de82b4e47452"
+  },
+  "mods/griffin_unit_8037/art/voice/LOADING.adx": {
+   "base": "6ebca654ef750fad61ffa92a9a92408b477b9f90df3c487583aaadd51fd2e06a",
+   "sha256": "a9ea4582eb7af8f4236e9a46a6537fece14f732b7a15b2d1b7d0b738aaeeeebe"
+  },
+  "mods/griffin_unit_8037/art/voice/LOWMOOD.adx": {
+   "base": "51f3aa69019a5c38348d356784a622c97833d5b38f4d7e9ce77a2c7d99daf0f3",
+   "sha256": "682c1f208eca362f58e2f2305f019de9ef07a0ded78b8fff709190f6cbc91359"
+  },
+  "mods/griffin_unit_8037/art/voice/MEET.adx": {
+   "base": "f67ef987da7eaefc03d82a0ae8ffbc22bc68f3e76c1346dfa189cceec3605ba9",
+   "sha256": "4f03e1de43b3c3ce6850dc3cbd34d9486002690ca23359d6531b2d10c9115912"
+  },
+  "mods/griffin_unit_8037/art/voice/MOOD1.adx": {
+   "base": "6f2474b2df1c6b3c8f724811d8488785eefc4c388873c0280a826a75ccb732df",
+   "sha256": "513da5c725154d2a243d111e04a87d4162b5d1306f138c5337183997f34f85b2"
+  },
+  "mods/griffin_unit_8037/art/voice/MOOD2.adx": {
+   "base": "9d8df62ca043e326fa6a9c51aef6ea6be202aebd1bd695f7b14231d8f028c167",
+   "sha256": "232b5435ea26a627fb8fc1dc98089eeb286a8aff236e35762a6db1e9d751288d"
+  },
+  "mods/griffin_unit_8037/art/voice/NEWYEAR.adx": {
+   "base": "837fa50820ade2a66ea6a0411b4aa03a543a0318ceaf073e161ad2f04628246e",
+   "sha256": "a40dc32f127c645d814f377757a62ac873500ddf2a645cdf15c8c240c5ce62fe"
+  },
+  "mods/griffin_unit_8037/art/voice/OPERATIONBEGIN.adx": {
+   "base": "d4e80c9765eec44ab8efdd799266d5016fa9f556e67aa4bfb85a618bdc6a12b3",
+   "sha256": "d2ca4266bd090db389fa5ce70f74d9d141f546f210e9e5575bbfba3a4fadb12a"
+  },
+  "mods/griffin_unit_8037/art/voice/OPERATIONOVER.adx": {
+   "base": "36b5536aeebc891756a135bea5cfab86268a8c01d6af42fdb1c892620f8987b5",
+   "sha256": "b6626a45fe0b1421f7cc8a06b445ee87ecc9e9813c81d713d1894b1241d09a8b"
+  },
+  "mods/griffin_unit_8037/art/voice/PHRASE.adx": {
+   "base": "032e82611cf241987b2720d7f1ed231d81c1fd449b2432ebcdd6948e1a30bd50",
+   "sha256": "5309ebdb146bddab4f8b7633cf6a9cbbc9226ee1d7e74a33b07e43674c87b5c7"
+  },
+  "mods/griffin_unit_8037/art/voice/RETREAT.adx": {
+   "base": "5a91f0ece7bc79d21d3ac8ec9284d0ba1cfd773b071e78479cea81699c05aedd",
+   "sha256": "753417d8b5414a6ded86041a7255a7423464371af77a0ac773e16bc539aeec52"
+  },
+  "mods/griffin_unit_8037/art/voice/SKILL1.adx": {
+   "base": "13d2ebe7a1445347d660c8e6cec00ea513dc758179c0bb75f9e79907a8009a4f",
+   "sha256": "f778e637f73ad75a386df2f4553b73ba3a8a5ee486d469d9c8cd09adf9219689"
+  },
+  "mods/griffin_unit_8037/art/voice/SKILL2.adx": {
+   "base": "35f15873950c2dca8ea01bf72562d158a159d6d0e3c383fd3e93b7201f894fa5",
+   "sha256": "1421ae75cfe1a96954e209aa4101e4a3bb428843e4afbdaa04a9d6731c140596"
+  },
+  "mods/griffin_unit_8037/art/voice/SKILL3.adx": {
+   "base": "dc42ec3248c32002a1d365959b714bea4bd5edccb7352ca30f6471423f5bef80",
+   "sha256": "fdc27a4da5b2839f0fc212f287746f46c7f3df862c282a5ae5a5119574a7fabc"
+  },
+  "mods/griffin_unit_8037/art/voice/SOULCONTRACT.adx": {
+   "base": "b6a221c23ba69ef1f3402b72904e2e108d04fa57356853ec0bfe025cccf13639",
+   "sha256": "3a6eb0daa4c7463301f5edbce47b59c334bdda476b9bb1f4842e89b552f4644b"
+  },
+  "mods/griffin_unit_8037/art/voice/TANABATA.adx": {
+   "base": "4332dfef673d763b00e7eb2e0744600ca86528eb73ada510d5dc38a57a4f023f",
+   "sha256": "27cf74c46f86a98bb7f5bee14c299b871f093cc172667c3cbf7c39e1a5d5b529"
+  },
+  "mods/griffin_unit_8037/art/voice/TIP.adx": {
+   "base": "9a939b7a79821d690de97f65bf06c48c231fc6e028440b7baf6216a203e7037f",
+   "sha256": "f5203a5f0281f8393e01bee3d02fb896c1c335c93953d1253161892a1d00991d"
+  },
+  "mods/griffin_unit_8037/art/voice/TITLECALL.adx": {
+   "base": "58b45fd90f44fd173e2b83d612d35f8cbdcbc632f5c7eb52ce30f61ef94a7819",
+   "sha256": "96c627ffeac8590fe9d720625b4975494dd3272180589f223ffefb1f4c5128c7"
+  },
+  "mods/griffin_unit_8037/art/voice/VALENTINE.adx": {
+   "base": "eb7a9e16f372cc0f904b680cbd068bb2d6fea7961ceab5785a1688318141e0c2",
+   "sha256": "cbf6c0d915c2c7f56cc52fe817f71bfdd04b08c9c8ba0b0d6c2bf0d935aa77a0"
+  },
+  "mods/griffin_unit_8037/art/voice/WIN.adx": {
+   "base": "96fab42caf78fdde9a5fe450b8f8982b34453b8369e360d76be9765c5c57c636",
+   "sha256": "78eb58cdb2aea4bf8aad011555d827c20c3f42442b234a910c8aabcb14c2c834"
+  },
+  "terminal-ui/voice/irodori/lines.json": {
+   "base": "255f99c15ab34793f4a2671dbf2715d7389db8fd2957ce51c77cb5ca52ad5f0f",
+   "sha256": "fb4f209722d80fac12d75d1f950fc78b959fae99cfebf79222ea1e53bcd18b2a"
+  },
+  "terminal-ui/voice/irodori/hello.wav": {
+   "base": "75a88675aeff2bf0e79c0dc545032e43671589fd4d0bd214db6988b9041acc41",
+   "sha256": "1bc9671105475aac6255e69aeab94ca82822fd075cb3296e904e8a22acbab611"
+  },
+  "terminal-ui/voice/irodori/skill.wav": {
+   "base": "790fe635b83a16ac65c4ef0614e68cbfaf0109bca26519a0525e1844dc354993",
+   "sha256": "b8dd92feb54a9f1eee7a28dc07194877c87e4dff83a5b2b5df062cf1d59601e1"
+  },
+  "terminal-ui/voice/irodori/night.wav": {
+   "base": "280f8ba945a795aa48d35c1c40f619dc2bfc52ca80cf7cd01128ae14fa50a226",
+   "sha256": "ae1e269072166c5226adb58dd9d33d917c840200afbe3a80342479464de8c0a1"
+  },
+  "terminal-ui/voice/irodori/jp-introduce.wav": {
+   "base": "dd54ae98f47747d49a9e79f6966bd74d2f3e19d1b67196421286c509dc23e65b",
+   "sha256": "6c88ac15dd62c35d91699b19488948467d5bd153ee5aeb847962ade4b8b20862"
+  },
+  "terminal-ui/voice/irodori/jp-gain.wav": {
+   "base": "3970f191e86aa489af4a25f18840a6278b66708187d01a9713787b5bd287dfdf",
+   "sha256": "015e813c9537541fad343883efd119d20795c4d2773fb2af29a6d81e1d8ddfbe"
+  },
+  "terminal-ui/voice/irodori/jp-hello.wav": {
+   "base": "aa688238bb5f81f24c217c4deecef740b0a5873d101b63928cd73e5670eeff36",
+   "sha256": "410e1dadfa28559a47c263f5e81b43e078b316dcbb11a8fb0658a9cdb0c1e4be"
+  },
+  "terminal-ui/voice/irodori/jp-dialogue1.wav": {
+   "base": "f694c995e1f4e225daa4f08548959dbaaa2ea9b42dfc3858038cb7bc51d727d5",
+   "sha256": "7125555bbdf93ba423a2a9348219f54dc9163fa93c247c95e779da80f35acd3e"
+  },
+  "terminal-ui/voice/irodori/jp-dialogue2.wav": {
+   "base": "7cfb51a265e428cf961a980cdab4a3cbe2e2eee42310920694947f1bb1401e7e",
+   "sha256": "9cafa137a6a37796f34d73cda04f91092a520b045cf71c16b3f9a1d303f113cd"
+  },
+  "terminal-ui/voice/irodori/jp-dialogue3.wav": {
+   "base": "31565db57728a11f0ba1e8d5bb8c0f319673052ad29a9ca4d4c4970f59411d43",
+   "sha256": "1d4a9880a910b3ea73d1c2623bb927af6e73f8d583e68d7422b279278ce46103"
+  },
+  "terminal-ui/voice/irodori/jp-soulcontract.wav": {
+   "base": "9f9cfb8dff7a66ca54be370f609461a138b14ea8a8e0b592210a620a84783063",
+   "sha256": "663c1b0aeeefdb69678f7909e519be319561ca48dc8dc2d89b9139eeff69a3ed"
+  },
+  "terminal-ui/voice/irodori/jp-dialoguewedding.wav": {
+   "base": "75b8b9d4f026819b933c54bcc79592bd160bd0f3a3977819dadd6d9bb0572591",
+   "sha256": "cf17af57e2379f3745fed246f5fc2837f4b473980bb08b4ba8fedf2ca5dd3b52"
+  },
+  "terminal-ui/voice/irodori/jp-allhallows.wav": {
+   "base": "c77aac540b29000b1f483385311c3e365a0eef19d1942c93edddc5559cf49395",
+   "sha256": "038f540f08807bcfb0ba11c944cb30d37cfb5b303ab5ea6f3c66a7b581e709bd"
+  },
+  "terminal-ui/voice/irodori/jp-christmas.wav": {
+   "base": "2731338698c489f902e0eb944232a3ad1aeb72446081c318e229a5ed9882aa22",
+   "sha256": "8394aaddfad7176eedeb6a7dc898c8a2d219c45c42aeb709cb85fb25a3846ab0"
+  },
+  "terminal-ui/voice/irodori/jp-newyear.wav": {
+   "base": "ac8d06031a9fbf792e817399c582a520e2343f46e54ea8c004ccf53cd6ad10a2",
+   "sha256": "47dbfaa290deefb47d3224506b23564f7b9ec69824cc9c095839516aca4c226e"
+  },
+  "terminal-ui/voice/irodori/jp-tanabata.wav": {
+   "base": "bd4678675f03562e0d29f1aefbad18669ab3992b030ba94a0573d9ab059dac9d",
+   "sha256": "e73da58592fd2015efae11441f49a1ac146ce9e1a931e44f766fcdcf8884d84b"
+  },
+  "terminal-ui/voice/irodori/jp-valentine.wav": {
+   "base": "b201a24916dd284db78d226a060e7b5838473605fe18003c10821c3f5c0a8414",
+   "sha256": "b544ca9ed07cf945b2d94ea1a9def00a43b47ddd283570eed84541976ff46fb9"
+  },
+  "terminal-ui/voice/irodori/jp-attack.wav": {
+   "base": "d911f2c30989d3af64bdc6ca0bd7fc75d2ae796370b4a12a544990045407d473",
+   "sha256": "97dcd728052d2dd4255d12f8ffbf2300675fadf6eaf0656ea9371a7be58daa7d"
+  },
+  "terminal-ui/voice/irodori/jp-blackaction.wav": {
+   "base": "f1697cb41f070485e3888e5a0d229f753a64adbb9b96510d7984f784a78d9476",
+   "sha256": "eec0120832a3d23754f7961034781a978dc7253b5e97a0438cd116bd6c384a50"
+  },
+  "terminal-ui/voice/irodori/jp-break.wav": {
+   "base": "590818949c5bfe3625c3cf69f0bb6651c9c85b15d23e4dd528a032193a572b6c",
+   "sha256": "33dc5f78d19427582b6f1af449856aa1e2183531e7fb4ecf382d2000734b9101"
+  },
+  "terminal-ui/voice/irodori/jp-buildover.wav": {
+   "base": "16fc2b4b618276fa38bddd2027aa01d3edac0b865a2208ccd474d246248c8057",
+   "sha256": "6ed9e589fe5d14251677a3e9a071aae1098ffeb5d1d89572260c8fcaac50c96f"
+  },
+  "terminal-ui/voice/irodori/jp-combine.wav": {
+   "base": "c6e43a921f79289628950b05553861f4b046077837c32ba783843eccff04b9fe",
+   "sha256": "6614609b184a762b5b2a975493159d06e31939a87634cfc0675de010b2c1807d"
+  },
+  "terminal-ui/voice/irodori/jp-defense.wav": {
+   "base": "24323bd3cc1a7e379850a40e1a5c0f3f4ae440153cfe41c7cc32e278cdf9eee2",
+   "sha256": "263d646f3977dcdb497de1a08d2c6dd391b2e12f2fec35ddbe17d1749321f290"
+  },
+  "terminal-ui/voice/irodori/jp-feed.wav": {
+   "base": "2c59d7349b3c1edf1f58eda157722bb32ed4bb1ab82fc7b6f72b0d5b6fb12b5b",
+   "sha256": "665babe47959b318660e2b463177a8934447e43257853a1c9504f0dbf5051ada"
+  },
+  "terminal-ui/voice/irodori/jp-fix.wav": {
+   "base": "dc3cc31cb2968de53cbe715fec8872165b13a4df9018efd2e20bdd74fd3e2e91",
+   "sha256": "0b62b86d9511c90fafbbe210a809ca83f95357b5d148402ce41a7c5cbd321ab3"
+  },
+  "terminal-ui/voice/irodori/jp-formation.wav": {
+   "base": "9b6ed24153773fa975987b83ffd6e60e85cef843d2dd5dc89ba7ddc043424987",
+   "sha256": "ef5c6135bb286b1c1105e3276938bf43cf34f96962785e80c2768ed991959f65"
+  },
+  "terminal-ui/voice/irodori/jp-goattack.wav": {
+   "base": "2ee96b13c7d2b71e1024e5ea29cf104886a9fa57e91cfc72010a8c220fcb050f",
+   "sha256": "db95d06a825bdb9d1a45945dd38516c47acaeb31e60fa20823caf79e35cf5c78"
+  },
+  "terminal-ui/voice/irodori/jp-loading.wav": {
+   "base": "5b4cd68260826c0879311b5dce325a27d61eb97fda84df8bed73c0675c100ff0",
+   "sha256": "03b532860c15191ca58fcfc6febc28323a15813539933ca4eed6a2c4fdef2708"
+  },
+  "terminal-ui/voice/irodori/jp-meet.wav": {
+   "base": "f1304bf36589531053ad45dd6b0e68e3484b4744479dc723718d76a5c45072fd",
+   "sha256": "159c2f3ba41ba2cc152b7ee9beb3fac48f06374b85d20ea22f51570ed7d3ed3f"
+  },
+  "terminal-ui/voice/irodori/jp-operationbegin.wav": {
+   "base": "dc6c2b648efdcf49979351243b8c197a92b1c8c306ca38daaf3df54ab61b29b0",
+   "sha256": "3dd2f068d9452e6d6af9aa37e065d50dc489425a920c6465c60e8c9d3bf9d00a"
+  },
+  "terminal-ui/voice/irodori/jp-operationover.wav": {
+   "base": "bf389b24a7bc1095f9371c50d275865c3143b1e66189b509ff513e3ca21947e3",
+   "sha256": "53f7fa3dd957f1c654c6338a52984115bf2e89d424a72341026e912c3dc1665d"
+  },
+  "terminal-ui/voice/irodori/jp-phrase.wav": {
+   "base": "4c5b893f23bba7107bed362859c2e73e0c0f044d2d4cd652e8ea3071d6e67c44",
+   "sha256": "99886303caaa6771cb92cecf5c096cb9b0ff1b8dba8017ddde460dfc1f6f58cd"
+  },
+  "terminal-ui/voice/irodori/jp-retreat.wav": {
+   "base": "b4a3460040f05245f907c7711b6ffb8c9b4c7143520d6ca9350c50927a489b05",
+   "sha256": "c67e79d09e8484df2187871dbc976dc752a0406e8c288294fefdfce2b5ff6b18"
+  },
+  "terminal-ui/voice/irodori/jp-skill1.wav": {
+   "base": "8109e3bfcb6e1dfe4eb9cc5db905becbecf9c54c3949790084252ec3d481c97d",
+   "sha256": "7235580d2433e51b9724efa667c36af9499a4e8c24173d2aaebb50ca336333bb"
+  },
+  "terminal-ui/voice/irodori/jp-skill2.wav": {
+   "base": "94c03d26cadcc6938d44ff91230708af5226338a4d5e932602781f054d7cfd93",
+   "sha256": "30a15eea97bfd9ae80187921443537207d847756c13c3803ffe853458196a706"
+  },
+  "terminal-ui/voice/irodori/jp-skill3.wav": {
+   "base": "b6daece4336d37e44df37ee617729a417e116d3277b215f24ae42f5300f2bb87",
+   "sha256": "123877215c059f950e97c2166ff7bfbc92a6269fbee87286ce7279573dfc36db"
+  },
+  "terminal-ui/voice/irodori/jp-tip.wav": {
+   "base": "e204aeb6bfb49387badfccbbc182bbb274c1c1f2aae69649bf69fc446204725d",
+   "sha256": "22bbd1fcf7a3fbf2b0422d6ff3d5662ef34f686b9cb6b7fb76cd943496cb828b"
+  },
+  "terminal-ui/voice/irodori/jp-win.wav": {
+   "base": "1a7de62fdd031c42ec2c3312a43b986648a8961c1da9b84fe637f49ccfc9fdbb",
+   "sha256": "4d2ce548504fe62feb256f151197b3f76b7645b78f483fb28edf335e59dde26c"
+  },
+  "terminal-ui/voice/irodori/jp-accept.wav": {
+   "base": "6fb0c82a2c0e335233eba883d60c32c7adb227c036267555b4b93d46cbb9ae3a",
+   "sha256": "71d98dd258ff43d2d7822af608644a4802f3adc9bb92b41425f874140a8c86f9"
+  },
+  "terminal-ui/voice/irodori/jp-agree.wav": {
+   "base": "4ea5029fc758e9a7c1c998902da6ccabc8f7639a6793f30bece5d7151cfd7efd",
+   "sha256": "4d06e1cad61814b08363cd38bc043836edbb59494797209a2e419090bb66966a"
+  },
+  "terminal-ui/voice/irodori/jp-appreciate.wav": {
+   "base": "73cc21d154582bccfb042a52085489e37f7f89d4b37e00de0bddd37a87732f4d",
+   "sha256": "d3b0325d72ac56b23ab37c6e4e7f736f437556978f2a949cb566f63b51caad29"
+  },
+  "terminal-ui/voice/irodori/jp-feeling.wav": {
+   "base": "f33d48f78203849581eb3aad926d9d8c0cb852cb0171c04285362ab129ad9286",
+   "sha256": "c84858081de250261994c062b9d455ea45d7431492f7fda0ca5fc4431d9b6a5c"
+  },
+  "terminal-ui/voice/irodori/jp-lowmood.wav": {
+   "base": "bf2688c12b8df3ec4a13475688e20336e4d6cf1cf05efe81d974d2202b24bf55",
+   "sha256": "56e0d17d32cc83d6d507097c1ffc2561dc67979d83c25d357c56b99ea535191b"
+  },
+  "terminal-ui/voice/irodori/jp-mood1.wav": {
+   "base": "4ae9c2961e02884cb78f873b414b92b4450cb76b99281d6cc325412a9806059d",
+   "sha256": "4eea2165e689a111c499e1b689e70064ee28032211580acfdf0a04c2908cf2d1"
+  },
+  "terminal-ui/voice/irodori/jp-mood2.wav": {
+   "base": "f263a3413fa90f15eaaf6727577b42736d1ddf7b521e8d08f87e42ccf73e48c6",
+   "sha256": "c34aad3c382a0e1c84c90cb9a12c939b64703fce579c06c9565ec1153eb72599"
+  },
+  "terminal-ui/voice/irodori/jp-titlecall.wav": {
+   "base": "81bdc5ca20be85942854acaac8c6e8410da64a9126025916e2a342db5ba40a4f",
+   "sha256": "219323b69d0f653e47a30b26ac7e73f4cf937056e7e843a499a214f8b61c4865"
+  },
+  "terminal-ui/voice/lines.json": {
+   "base": "fd412d4265f55b4409d50f41d90a9fa19398d2e24d67f1bfbb42aece05639713",
+   "sha256": "866730a43f6c3d1073a953a9462e6a865f51530c63d5e55d3153daa1830e1742"
+  },
+  "terminal-ui/voice/jp-soulcontract.wav": {
+   "base": "c69aabea3dadea4826483e5c40aa2f0f7b753cacb63f97166677114b34b5e410",
+   "sha256": "663c1b0aeeefdb69678f7909e519be319561ca48dc8dc2d89b9139eeff69a3ed"
+  }
+ },
+ "obsolete": {
+  "terminal-ui/voice/irodori/jp-wedding.wav": "d1288db067fe67f3ae9bb13a9fdaf55d34a25202705d5b74265d18d1d87c1268",
+  "terminal-ui/voice/jp-wedding.wav": "7913d7648feb0538a409520778aa62b9333d4810e7def76c4fa34a64c7c550a6"
+ },
+ "hongyu": {
+  "caption": "我愿意！<>主人，戒指可要给咱戴牢哦。<>……这下，咱可不会把你让给任何人了。<>嘿嘿，亲爱的。",
+  "previousSoul": "戒指可得亲手戴牢哦？……这下，咱再也不会把你让给任何人了。",
+  "previousWedding": "我愿意。<>打今往后，不管在外还是私下，小红玉全都是主人一个人的。<>……嘿嘿，亲爱的。"
+ }
+}
