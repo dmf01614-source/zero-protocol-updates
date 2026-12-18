@@ -1,5 +1,5 @@
 {
- "version": "1.0.3",
+ "version": "1.0.4",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "77d429d0e3597d553fb812f76e73bac8106c74a931a8c526c58afbbbe8b37121"
+   "sha256": "efd098ebd36c2395862a8b14e0e0a441f0dcd9d26701cda1e4174ff41666520d"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -56,6 +56,10 @@
   "client_patch/griffin_mail_read.lua": {
    "base": null,
    "sha256": "50e44ce3989a11ef041145fa23cdaaa397a1cf3a65db1e7c15792101102c869e"
+  },
+  "client_patch/griffin_mall_quantity.lua": {
+   "base": null,
+   "sha256": "13cc95f703ad91d198437d7bbf94cbdf37633f1f50e6b5cae42e9d658ad2b398"
   },
   "mods/griffin_unit_8037/art/voice/ACCEPT.adx": {
    "base": "367153e29093968dcdc7ab53436400b338d0f2c43f88fe5f8c7efdcbb7bd4748",

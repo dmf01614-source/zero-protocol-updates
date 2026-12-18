@@ -5,8 +5,17 @@ from aiohttp import web
 from . import config
 from .save_guard import checked_path
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 HISTORY = [
+ {
+  "version": "1.0.4",
+  "date": "2026-12-19",
+  "title": "修复免费商城调整数量时闪退",
+  "items": [
+   "修复开启「商城钻石免扣除」后，在人形床位、誓约之证等商品的购买框中点加号或减号可能导致游戏闪退的问题。",
+   "免费模式下可以正常调整数量，仍受库存、限购和扩容上限约束。关闭免费后按原价结算。"
+  ]
+ },
  {
   "version": "1.0.3",
   "date": "2026-12-18",
