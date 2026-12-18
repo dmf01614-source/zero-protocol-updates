@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="griffin" data-intro-settings="local">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>少女前线：零号协议 · 格里芬战术终端</title>
+  <link rel="stylesheet" href="/ui/terminal.css">
+  <link rel="stylesheet" href="/ui/layout.css">
+  <script defer src="/ui/owned.js"></script>
+  <link rel="stylesheet" href="/ui/departure.css">
+  <script defer src="/ui/departure.js"></script>
+  <script defer src="/ui/terminal.js"></script>
+  <script defer src="/ui/framing.js"></script>
+  <script defer src="/ui/workshop.js"></script>
+  <link rel="icon" href="/ui/griffin.ico">
+  <link rel="stylesheet" href="/ui/factions.css">
+  <script defer src="/ui/factions.js"></script>
+  <link rel="stylesheet" href="/ui/original.css">
+  <script defer src="/ui/original.js"></script>
+  <script defer src="/ui/oc-editor.js"></script>
+  <link rel="stylesheet" href="/ui/boot.css">
+  <link rel="preload" href="/ui/boot.js" as="script">
+  <link rel="stylesheet" href="/ui/diagnostics.css">
+  <script defer src="/ui/diagnostics.js"></script>
+  <link rel="stylesheet" href="/ui/updates.css">
+  <script defer src="/ui/updates.js"></script>
+  <link rel="stylesheet" href="/ui/voice-editor.css">
+  <script defer src="/ui/voice-editor.js"></script>
+</head>
+<body class="carbon-bg">
+<dialog id="intro-screen" aria-label="开机动画"></dialog>
+<script src="/ui/boot.js"></script>
+<div class="app">
+  <header class="header">
+    <div class="logo"><span class="logo-mark" aria-hidden="true"></span><div class="logo-block">
+      <div class="logo-title">格里芬外置战术终端</div><div class="logo-sub">GRIFFIN &amp; KRYUGER  /  PMC</div>
+    </div></div>
+    <div class="header-right">
+      <button type="button" id="intro-open" class="btn btn-sm" aria-haspopup="dialog" aria-label="开机动画" title="预览及设置当前阵营的开机动画"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h14v11H3zM6 2h8M8 8l4 2.5L8 13z"/></svg><span>开机动画</span></button>
+      <div class="factions" role="group" aria-label="阵营主题">
+        <button type="button" data-faction="griffin" aria-pressed="true"><i aria-hidden="true"></i>格里芬</button>
+        <button type="button" data-faction="sangvis" aria-pressed="false"><i aria-hidden="true"></i>铁血</button>
+      </div>
+      <span role="alert" id="theme-error" hidden>主题保存失败，已恢复原主题</span>
+      <button id="lock" class="hot-pill"><span class="dot"></span><span id="lockText">读取状态</span></button>
+      <button class="btn btn-primary" data-do="launch">▶ 启动游戏</button>
+    </div>
+  </header>
+  <nav class="nav-strip" aria-label="主导航">
+    <button class="main-tab active" data-page="hub" title="账号管理与修改器"><span class="tab-idx">01</span>账号与修改器</button>
+    <button class="main-tab" data-page="mod" title="存档修改器"><span class="tab-idx">02</span>存档修改器</button>
+    <button class="main-tab" data-page="art" title="立绘修改"><span class="tab-idx">03</span>立绘修改</button>
+    <button class="main-tab" data-page="oc" title="原创人形工坊"><span class="tab-idx">04</span>原创人形</button>
+    <button class="main-tab" data-page="adv" title="活动与高级"><span class="tab-idx">05</span>活动与高级</button>
+  </nav>
+  <main class="body">
+    <section id="page-hub" class="page active">
+      <div class="hub-split">
+        <div class="card">
+          <div class="h-title"><span class="lead">账号管理</span><div class="actions">
+            <button id="deletedSaves" class="btn btn-sm">恢复已删</button><button class="btn btn-sm btn-amber" data-account="new">＋ 新建账号</button><button class="btn btn-sm" data-choice="">登录框自选</button>
+          </div></div>
+          <div id="accounts" class="acct-list"></div>
+          <div class="actions"><b id="hubCur"></b><button class="btn btn-sm" data-page="mod">修改存档 →</button>
+            <button class="btn btn-sm" data-page="art">立绘修改 →</button></div>
+        </div>
+        <div class="trainer-box">
+          <div class="h-title"><span class="lead">修改器</span></div>
+          <div id="quick" class="trainer-scroll"></div>
+          <button class="btn btn-primary btn-lg wide" data-do="launch">▶ 启动游戏</button>
+          <div class="actions spread"><button class="btn btn-danger" data-do="stop">关闭运行中的游戏</button></div>
+        </div>
+      </div>
+    </section>
+    <section id="page-mod" class="page">
+      <div class="save-nav">
+        <div class="actions" role="group" aria-label="存档功能">
+          <button id="stockTab" class="g-pill active" aria-pressed="true">资源增删</button>
+          <button id="ownedTab" class="g-pill" aria-pressed="false">已持有编辑</button>
+        </div>
+        <small id="saveHelp" class="muted">普通条目按数量逐次累加。限持一件的条目只能单件添加，勾选只用于删除。</small>
+        <div class="actions"><button id="history" class="btn btn-sm">版本历史</button><button id="refresh" class="btn btn-sm">刷新存档视图</button></div>
+      </div>
+      <div id="groups" class="group-pills"></div>
+      <div class="qty-bar"><div class="qty-left">
+        <label for="quantity" class="amber">统一添加 / 删除数量</label><input id="quantity" class="input mono" type="number" min="1" max="2147483647" value="1">
+        <button class="btn btn-xs" data-qty="1">1</button><button class="btn btn-xs" data-qty="10">10</button>
+        <button class="btn btn-xs" data-qty="100">100</button><button class="btn btn-xs" data-qty="1000">1000</button>
+        <button class="btn btn-xs" data-qty="10000">1万</button><button class="btn btn-xs" data-qty="100000">10万</button>
+      </div><div class="actions">
+        <span id="selectionCount" class="mono" aria-live="polite">已选 0 项</span>
+        <button id="bulkAdd" class="btn btn-sm btn-amber" disabled>统一添加</button>
+        <button id="bulkRemove" class="btn btn-sm btn-danger" disabled>统一删除</button>
+        <button id="unselect" class="btn btn-sm" disabled>取消勾选</button>
+      </div>
+      </div>
+      <div class="mod-workspace">
+        <aside class="subcat-list"><div id="categories" class="subcat-scroll"></div></aside>
+        <section class="table-pane">
+          <div class="subfilter-bar">
+            <div class="actions"><input id="search" class="input" type="search" placeholder="搜索名称、ID 或原始代码">
+              <span id="total" class="muted mono"></span></div>
+            <div id="facets" class="filter-pills"></div>
+          </div>
+          <div id="tableScroll" class="table-scroll"><table>
+            <thead><tr><th><input type="checkbox" id="pickPage" aria-label="全选本页普通条目" title="全选本页普通条目"></th><th>编号</th><th>名称</th><th>持有量</th><th class="qty-title">数量与操作</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table></div>
+          <div class="pager"><button class="btn btn-xs" data-turn="-1">上一页</button><span id="pagination" class="mono"></span>
+            <button class="btn btn-xs" data-turn="1">下一页</button></div>
+        </section>
+        <aside class="inspector-pane"><div class="panel-title" id="itemTitle">条目属性</div><div id="inspector" class="inspector-body"></div></aside>
+      </div>
+      <section id="owned" hidden>
+        <div class="owned-tools">
+          <select id="ownedKind" aria-label="实例类别" class="input"></select>
+          <input id="ownedFind" aria-label="搜索持有实例" class="input" type="search" placeholder="名称、编号或持有人">
+          <select class="input" id="ownedFilter" aria-label="筛选实例"><option value="">全部状态</option><option value="used">已配属</option><option value="idle">未配属</option><option value="locked">已锁定</option><option value="edit">可编辑</option></select>
+          <span id="ownedTotal" class="mono muted"></span>
+          <div class="actions"><button id="ownedBatch" class="btn btn-sm btn-amber" disabled>同类改等级</button><button class="btn btn-sm" id="ownedNone">取消勾选</button></div>
+        </div>
+        <div class="owned-body">
+          <div class="owned-list"><div id="ownedRows"></div><div class="pager">
+            <button id="ownedPrev" class="btn btn-xs">上一页</button><span id="ownedPage" class="mono"></span>
+            <button id="ownedNext" class="btn btn-xs">下一页</button></div></div>
+          <section id="ownedInfo" aria-live="polite"></section>
+        </div>
+      </section>
+      <div class="commit-footer"><span id="draftText" class="mono">草稿 0 项</span><div class="actions">
+        <button class="btn btn-sm" id="clearDraft">清空草稿</button><button class="btn btn-sm btn-amber" id="openDiff">差异对比</button><button class="btn btn-sm btn-primary" id="applyDraft">写入存档</button>
+      </div></div>
+    </section>
+    <section id="page-art" class="page">
+      <div class="ws-grid">
+        <aside class="subcat-list">
+          <div id="artKinds" aria-label="角色类别">
+            <button class="btn btn-sm" data-art-kind="unit" aria-pressed="true">战术人形</button>
+            <button class="btn btn-sm" data-art-kind="sangvis" aria-pressed="false">铁血及我方融合单位</button>
+            <button class="btn btn-sm" data-art-kind="fairy" aria-pressed="false">妖精</button>
+            <button class="btn btn-sm" data-art-kind="squad" aria-pressed="false">重装小队</button>
+          </div>
+          <div class="portrait-filter">
+            <input id="wsSearch" class="input" placeholder="角色名称 / 编号" aria-label="搜索角色">
+            <select id="wsType" class="input" aria-label="人形类型"></select>
+          </div>
+          <div class="subcat-scroll" id="wsList"></div>
+        </aside>
+        <article class="card" id="editor">
+          <div class="h-title"><div class="actions">
+            <span class="lead" id="wsTitle">选择角色</span>
+            <select id="suit" class="input" aria-label="形态与皮肤"></select>
+          </div><span id="origin" class="badge"></span></div>
+          <section id="design"></section>
+          <div id="wsFoot" class="actions"></div>
+        </article>
+      </div>
+    </section>
+    <section class="page" id="page-oc" data-unit="original" aria-label="原创人形工坊">
+<div class="oc-top"><div class="oc-id"><small id="oc-code">ORIGINAL DOLL</small><strong id="oc-heading">读取中</strong><em id="oc-tag"></em></div>
+<div class="actions"><button type="button" id="oc-create" class="btn btn-amber">＋ 新增人形</button>
+<button type="button" id="oc-configure" class="btn" disabled>独立配置</button>
+<a class="btn" href="/oc/skill.zip" download="gf-chibi.zip">制作 Skill</a><a class="btn" href="/oc/review.html" id="oc-legacy" download="红玉初版验收台.html" title="下载后可离线对照原始 C+ 版本">初版验收页</a>
+<a class="btn" id="oc-export" hidden>导出小人</a>
+<button type="button" class="btn btn-primary" id="oc-open" disabled>＋ 导入小人包</button><input hidden id="oc-file" type="file" accept=".gfchibi"></div></div>
+<div class="oc-content">
+<aside class="subcat-list" aria-label="原创人形池">
+ <div class="pool-title">原创人形 <span id="p-count"></span></div>
+ <div class="portrait-filter">
+  <input id="p-wsSearch" class="input" placeholder="名称 / 编号" aria-label="搜索原创人形">
+  <select id="p-wsType" class="input" aria-label="筛选原创人形类型"></select>
+ </div>
+ <div class="subcat-scroll" id="p-wsList"></div>
+</aside><article class="oc-panel oc-portrait" id="p-editor">
+<div class="oc-title"><strong id="p-wsTitle">角色立绘</strong><select class="input" aria-label="选择形态" id="p-suit" hidden></select><span id="p-origin"></span></div>
+<div id="p-design"></div>
+<div id="p-wsFoot" class="actions"></div>
+</article><div class="oc-right">
+<div class="oc-title"><strong id="oc-pack">动态小人</strong><span id="oc-meta"></span><button type="button" id="oc-bg" class="btn btn-sm">切换底色</button></div>
+<div class="oc-views"></div>
+<div id="oc-fields"></div><div class="oc-audio"><div class="oc-audiohead"><button type="button" id="oc-fold" aria-controls="oc-bank" aria-expanded="false"><b>日语试听</b><span id="oc-line" role="status">加载中…</span><span class="oc-fold-label">展开</span></button><button type="button" class="btn btn-xs" id="oc-stop">停止</button></div><div id="oc-bank" hidden></div><audio preload="none" id="oc-audio"></audio></div><div class="oc-bottom"><div><strong id="oc-state" role="status">正在读取动作</strong><p>仅更换小人，保留立绘和属性。</p></div><div class="actions"><button class="btn" id="oc-prev" disabled>上一版</button><button class="btn" id="oc-reset" hidden>取消预览</button><button class="btn btn-primary" id="oc-apply" disabled>安装到当前人形</button></div></div>
+</div></div>
+</section>
+
+    <section id="page-adv" class="page">
+      <div class="adv-layout">
+        <aside class="subcat-list"><div id="advancedNav" class="subcat-scroll"></div></aside>
+        <section id="advanced" class="advanced-body"></section>
+      </div>
+    </section>
+  </main>
+  <footer class="statusbar"><span id="current">读取账号</span><span id="notice" role="status" aria-live="polite">连接本地服务</span><button type="button" class="btn btn-xs" id="zp-check" aria-haspopup="dialog">检查更新</button><button class="btn btn-xs" id="logs">构建日志</button><button type="button" class="btn btn-xs btn-amber" id="diagnose">系统诊断</button></footer>
+  <div id="hover" class="hover-card" role="tooltip"><div class="hover-thumb"><img alt=""><span class="muted"></span></div>
+    <strong></strong><div class="muted hover-description"></div></div>
+  <dialog id="dialog" class="modal-box">
+    <div class="modal-head"><span id="dialogTitle"></span><button id="closeDialog" class="btn btn-sm">关闭</button></div>
+    <div id="dialogBody" class="modal-body"></div><div id="dialogFoot" class="modal-foot"></div>
+  </dialog>
+</div>
+<dialog id="intro-options" aria-labelledby="intro-title">
+ <div class="intro-top"><strong id="intro-title">开机动画</strong><button class="btn btn-sm" id="intro-close" type="button" aria-label="关闭设置">关闭</button></div>
+ <div class="intro-choices"></div>
+ <div class="intro-foot"><label>启动时 <select id="intro-mode" class="input" aria-label="启动时"></select></label><span id="intro-note" role="status"></span></div>
+</dialog>
+</body>
+</html>
+
