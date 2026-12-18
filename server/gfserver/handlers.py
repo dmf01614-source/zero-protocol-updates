@@ -245,6 +245,7 @@ def _full_album(reply):
 def _index_reply(req, store, acct):
     state = _personalize(store.load_player(req.uid, config.PLAYER_TEMPLATE), acct)
     _slot_lists(state)
+    missions.reconcile_story_entries(state)
     if not state.get("_mission"):
         # a map left open on the live server (an account file's mission_act_info / spot_act_info):
         # this server never ran it, so every call on it fails (a Gray Zone battleFinish: error:1).

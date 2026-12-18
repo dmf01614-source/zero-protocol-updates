@@ -1,5 +1,5 @@
 {
- "version": "1.0.4",
+ "version": "1.0.5",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -15,7 +15,7 @@
   },
   "gfserver/handlers.py": {
    "base": "96d30d955083f9a2d372620251abc6053fde6660bcdf22138fef1e69f1e88179",
-   "sha256": "76f1bb19df32ece3ece460b5a9250c88ff2312900ab41152717afc5663f7bfea"
+   "sha256": "584301b985149a5e66a525b7236a58b6ea0b0a7aa4996495bb0b8f4d894df982"
   },
   "gfserver/paid_shop.py": {
    "base": "f09c1a59653584f983cd9f39d47f32542dce52de669a5e1f9417be0228db8ffe",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "efd098ebd36c2395862a8b14e0e0a441f0dcd9d26701cda1e4174ff41666520d"
+   "sha256": "a06bcf2656734c6d98833d6780ede69e6067c690a78acf389021ed5f269da1e3"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -60,6 +60,10 @@
   "client_patch/griffin_mall_quantity.lua": {
    "base": null,
    "sha256": "13cc95f703ad91d198437d7bbf94cbdf37633f1f50e6b5cae42e9d658ad2b398"
+  },
+  "gfserver/missions.py": {
+   "base": "ff5ca3aae849335e0c7205b77432cc77eca539fc32e2fdc3149f91a47e3f0093",
+   "sha256": "256f37b60d6e3e0c76649b1da605f663f816a04e2a356b19365e00366f2925e4"
   },
   "mods/griffin_unit_8037/art/voice/ACCEPT.adx": {
    "base": "367153e29093968dcdc7ab53436400b338d0f2c43f88fe5f8c7efdcbb7bd4748",
