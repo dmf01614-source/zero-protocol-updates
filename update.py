@@ -80,38 +80,66 @@ def channel(b):
     fail(info['channel']==PROJECT and info['format']==1 and 0<info['size']<=MAX and re.fullmatch('[0-9a-f]{64}',info['sha256']),'签名清单不匹配')
     ver(info['version'])
     return info
+from http.client import HTTPException
+CNB_REPO='zero-protocol-2026/updates'
+# Candidate used only in the integration sandbox. Repository is supplied by the test runner.
+CNB='https://cnb.cool/'+CNB_REPO+'/-/'
+CNB_CHANNEL=CNB+'git/raw/main/channel.json'
+GH_CHANNELS=(SITE+'/releases/latest/download/channel.json','https://raw.githubusercontent.com/'+PROJECT+'/main/channel.json')
+CNB_HOSTS=('cnb.cool','asset.cnb.cool')
+GH_HOSTS=('github.com','raw.githubusercontent.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com','api.github.com')
 def valid_url(u):
     x=urlsplit(u)
-    fail(x.scheme=='https' and x.hostname in ('github.com','raw.githubusercontent.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com','api.github.com') and x.port in (None,443) and not x.username and not x.password,'下载地址不受信任')
+    fail(x.scheme=='https' and x.hostname in CNB_HOSTS+GH_HOSTS and x.port in (None,443) and x.username is None and x.password is None,'下载地址不受信任')
+def check_hop(src,dst):
+    valid_url(src)
+    valid_url(dst)
+    fail((urlsplit(src).hostname in CNB_HOSTS)==(urlsplit(dst).hostname in CNB_HOSTS),'跨源跳转无效')
 class Redirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
-        valid_url(newurl)
+        check_hop(req.full_url,newurl)
         return super().redirect_request(req,fp,code,msg,headers,newurl)
 def fetch(url,limit,timeout,total):
     valid_url(url)
     start=time.monotonic()
     with build_opener(Redirect()).open(Request(url,headers={'User-Agent':'ZeroProtocol/1','Cache-Control':'no-cache'}),timeout=timeout) as r:
-        valid_url(r.geturl())
+        check_hop(url,r.geturl())
+        fail(r.status==200,'下载不完整')
         buf=bytearray()
         while True:
             fail(time.monotonic()-start<total,'下载超时')
             block=r.read(min(262144,limit+1-len(buf)))
             if not block:break
             buf.extend(block);fail(len(buf)<=limit,'下载超出上限')
-    return bytes(buf)
-def latest():
-    for url in [SITE+'/releases/latest/download/channel.json','https://raw.githubusercontent.com/'+PROJECT+'/main/channel.json']:
-        try:return channel(fetch(url,8192,4,10))
-        except Exception as exc:reason=type(exc).__name__
-    raise ValueError('无法读取已签名的更新清单，保留本地版本。'+reason)
-def download(info):
-    url=SITE+'/releases/download/v'+info['version']+'/server.zip'
-    for i in range(2):
+        return bytes(buf)
+def resolve_channel():
+    current=ver(read(STATE)['version']) if STATE.exists() else (0,0,0)
+    for url in (CNB_CHANNEL,)+GH_CHANNELS:
         try:
-            b=fetch(url,info['size'],14,160)
-            if len(b)==info['size'] and digest(b)==info['sha256']:return b
-        except OSError:pass
+            info=channel(fetch(url,8192,4,10))
+            if ver(info['version'])>=current:return info,url==CNB_CHANNEL
+        except Exception:
+            continue
+    raise ValueError('无法读取有效签名清单，保留本地版本。')
+def latest():
+    return resolve_channel()[0]
+def download(info,primary):
+    ver(info['version'])
+    path='releases/download/v'+info['version']+'/server.zip'
+    sources=(CNB,SITE+'/') if primary else (SITE+'/',)
+    for site in sources:
+        url=site+path
+        for attempt in range(2):
+            try:
+                b=fetch(url,info['size'],14,160)
+                if len(b)==info['size'] and digest(b)==info['sha256']:return b
+                break
+            except ValueError:
+                break
+            except (OSError,HTTPException):
+                continue
     raise ValueError('更新下载未完成或校验失败，已保留原版本')
+
 def allowed(n):
     return bool(re.fullmatch(r'gfserver/[a-zA-Z0-9_]+\.py|client_patch/[a-zA-Z0-9_]+\.lua|terminal-ui/[\w-]+\.(?:js|css|html)|terminal-ui/voice/(?:irodori/)?(?:[a-z0-9-]+\.wav|lines\.json)|mods/griffin_unit_8037/art/voice/[A-Z0-9_]+\.adx',n,re.ASCII))
 def validate_zip(info,b):
@@ -351,11 +379,11 @@ def run(mode):
         if k.upper().startswith('GF_'):del os.environ[k]
     os.environ.update(GF_SAVE_DIR=str(CACHE/'unused-saves'),GF_PLAYER_DIR=str(CACHE/'unused-player'),GF_LOG_DIR=str(CACHE/'private-logs'))
     if mode=='auto' and not PENDING.exists():
-        info=latest()
+        info,primary=resolve_channel()
         if STATE.exists() and ver(info['version'])<=ver(read(STATE)['version']):
             report('私服已是当前版本 '+read(STATE)['version']);return
         report('正在下载私服更新 '+info['version'])
-        b=download(info)
+        b=download(info,primary)
     from gfserver import portrait_versions,save_guard
     save_guard.refuse_running()
     with portrait_versions.game_assets_in_use():

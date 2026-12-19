@@ -29,13 +29,33 @@ do
         local good,id=pcall(function() return kind:GetHashCode() end)
         if good then return id end
     end
+    -- A completed story aid can open Capture before the next Index/index.
+    -- Retire just its three forced steps while this commander is active.
+    local captureOwner
+    local function owner()
+        local user=CS.GameData.userInfo
+        if user and user.userId and tostring(user.userId)~="0" then
+            return tostring(user.userId)
+        end
+    end
+    hook(CS.RequestMissionSkip,"SuccessJsonHandleData",function(self,json)
+        local success,why=pcall(function()
+            if json and json:Contains("zp_capture_ready") and
+                tonumber(json:GetValue("zp_capture_ready"):ToString())==1 then
+                captureOwner=owner()
+            end
+        end)
+        if not success then report("capture",why) end
+        return self:SuccessJsonHandleData(json)
+    end)
     local function suppressed(id)
+        if captureOwner and (id==134 or id==135 or id==136) and captureOwner==owner() then return true end
         -- First login (0) controls account creation/prologue. Keep it and unknown IDs native.
         return not enabled and id and id>=1 and id<=246
     end
     local C = CS.CommonGuideController
     local checkOK=hook(C,"CheckGuide",function(self,kind)
-        if not enabled or homeDepth>0 then
+        if not enabled or homeDepth>0 or captureOwner then
             local id=course(kind)
             if (homeDepth>0 and id==75) or suppressed(id) then return true end
         end

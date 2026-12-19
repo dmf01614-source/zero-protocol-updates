@@ -1126,6 +1126,10 @@ def explore_settle(state, now=None):
             quests.send_mail(state, kind, 0, title, pkg, now=run["end_time"])["end_time"] = EXPLORE_MAIL_END
         e.pop("run", None)
         quests.record(state, "explore")
+        quests.record(state, "explore_seconds", max(0,int(run["end_time"])-int(run["start_time"])))
+        quests.record(state, "explore_event_num",len(run.get("affairs") or []))
+        quests.record(state, "explore_event_prize_num",min(len(finds),max(0,mid_room)))
+        if run.get("mysterious"):quests.record(state,"explore_type7_item")
         if _can_auto(state, e):
             explore_start(state, {}, now=run["end_time"])
         else:

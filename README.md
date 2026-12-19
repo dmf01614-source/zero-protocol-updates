@@ -7,11 +7,11 @@
 1. 从 [最新发布](https://github.com/dmf01614-source/zero-protocol-updates/releases/latest) 下载 `ZeroProtocol-Update-v版本号.zip`。GitHub 自动生成的 Source code 压缩包不能用于安装。
 2. 退出 GM 和游戏，把补丁里的文件解压到 `格里芬GM.exe` 所在的目录。
 3. 双击 **安装自动更新.cmd**，等待提示完成。请保留解压出来的 ZeroUpdate 文件夹。
-4. 以后照常打开 **格里芬GM.exe**。启动时会从本仓库检查稳定版，有新版就自动下载、验签并在本机安装。无需登录 GitHub。网络不可用时可沿用本地版本。
+4. 以后照常打开 **格里芬GM.exe**。v1.0.6 安装器优先从[腾讯 CNB](https://cnb.cool/zero-protocol-2026/updates)检查，连接失败后使用 GitHub。旧安装器继续使用 GitHub。切换来源需手动运行一次新版安装脚本。无需登录。网络不可用时可沿用本地版本。
 
 | 操作 | 位置 |
 | --- | --- |
-| 手动检查 | GM 右下角「检查更新」可查看当前版本和 GitHub 最新版本 |
+| 手动检查 | GM 右下角「检查更新」可查看当前版本和线上最新版本 |
 | 检查安装状态 | `runtime/zero-updates/status.txt` |
 | 暂停或恢复启动检查 | 在「检查更新」中暂停或开启自动更新，也可以退出 GM 后运行补丁内的对应命令文件 |
 | 回退 | 退出游戏与 GM，运行「回退上次更新.cmd」。回退后暂停自动更新 |

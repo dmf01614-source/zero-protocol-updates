@@ -2223,6 +2223,8 @@ def save_hostage(state, body):
         return {"type5_score": 0}
     m["_saved_hostage_hp"] = int(carried.get("hostage_hp") or 0)
     m["hostages_saved"] = int(m.get("hostages_saved") or 0) + 1
+    if int(carried.get("hostage_hp") or 0)>0 and int(carried.get("hostage_hp") or 0)>=int(carried.get("hostage_max_hp") or 0):
+        m["_rescued_intact"]=1
     rule = score_rule(m["mission_id"])
     if rule is not None:
         # field 11 for a hostage brought out whole, a share of it for each HP bar it still has (the
@@ -2552,6 +2554,7 @@ def _enemy_killed(m, spot, state=None, by="us"):
             done = m.setdefault("hp_scored", {}).pop(str(spot["enemy_instance_id"]), 0)
             _add_score(m, full - int(full * done))     # the rest, after what wearing it down earned
     if state is not None and by == "us":
+        quests.rules.defeat(state,m,int(spot["enemy_team_id"]))
         quests.record(state, "enemy_die")
         _habanera_kill(state, m, spot["enemy_team_id"])
         _singularity_kill(state, m, spot["enemy_team_id"])
@@ -3579,6 +3582,7 @@ def _win(state, m, reply, won=None):
     # recorded on 126 (win_type "9130200"): ["9130200"], the conditions that were met
     ids = _ids(row.get("win_type")) if won is None else won
     _division_goals(state, m, won)
+    quests.rules.victory(state,m,won,rank)
     reply["mission_win_result"] = {"win_type_ids": [str(w) for w in ids],
                                    "rank": str(rank), "medal4": silver, "user_exp": str(user_exp),
                                    "mission_info": _result_counts(m)}
@@ -4406,6 +4410,7 @@ def _random_event(state, m, dst, team, reply, rng=random):
         return reply
     dst["if_random"] = "0"                                  # once a map
     m.setdefault("randoms_used", []).append(dst["spot_id"])
+    quests.record(state,"teammove_random")
     odds = _random_odds(m["mission_id"])
     kind = rng.choices([k for k, _ in odds], weights=[w for _, w in odds])[0]
     user = state["user_info"]
@@ -4940,6 +4945,7 @@ def battle_finish(state, body, rng=random):
     user_exp = commander_exp(state, m["mission_id"]) * rewards if won else 0
     user_exp = commander_progress.gain(state["user_info"], user_exp)
     if won:
+        if kind=="vehicle":quests.record(state,"vehicle_kill")
         quests.record(state, "win_normal")
         if rank == RANK_S:
             quests.record(state, "s_win")
@@ -5068,6 +5074,8 @@ def _ally_battle_end(state, m, body, spot, attack, won, rng, forced=False):
     enemy_spot = _spot_of(m, attack["from"]) if attack is not None else spot
     if won and enemy_spot is not None and int(enemy_spot.get("enemy_team_id") or 0):
         enemy_team = int(enemy_spot["enemy_team_id"])
+        if enemy_team in (6511202,6512202,6513202) and int((m.get("allies") or {}).get(fought,{}).get("ally_team_id") or 0)==6510016:
+            m["_appointed"]=1
         _enemy_killed(m, enemy_spot, state, by="npc")
         # A battle fought by a map-provided force can return to deployment
         # without a separate buildingSkillPerformOnDeath request.
@@ -7575,7 +7583,21 @@ def skip_missions(state, body):
     """Mission/skip {mission_skip_ids: "id,id"}: story skip; each mission counts as cleared and
     opens the next. Reply {"spend_gem"} (RequestMissionSkip); free offline."""
     from . import calendar_events
-    mids = _ids((body or {}).get("mission_skip_ids"))
+    raw_ids = (body or {}).get("mission_skip_ids")
+    if isinstance(raw_ids,list):
+        raw_ids = ",".join(map(str, raw_ids))
+    if not raw_ids or any(not v.strip().isdigit() for v in str(raw_ids).replace(";",",").strip(",").split(",")):
+        return None
+    mids = list(dict.fromkeys(_ids(raw_ids)))
+    tiers = {int(t["id"]):t for t in stc.table("mission_skip")}
+    aid = bool(mids) and all(i in tiers for i in mids)
+    if aid:
+        # RequestMissionSkip submits offer ids. A mixed list of map ids remains a map request.
+        upto = max(int(tiers[i]["stage"]) for i in mids)
+        selected = [v for v in tiers.values() if int(v["stage"])<=upto]
+        mids = list(dict.fromkeys(mid for t in selected for mid in _ids(t["mission"])))
+    if not mids or any(i not in _missions() for i in mids):
+        return None
     # Validate the whole batch before changing any records. A stale request
     # from a closed event cannot be treated as a win in the next period.
     now = int(time.time())
@@ -7588,6 +7610,8 @@ def skip_missions(state, body):
         if row is None:
             continue
         rec = _mission_record(state, mid)
+        if int(rec.get("win_counter") or 0)>0:
+            continue
         rec["win_counter"] = str(max(1, int(rec["win_counter"] or 0)))
         rec["counter"] = str(max(int(rec["counter"] or 0), int(rec["win_counter"])))
         rec["medal1"] = "1"
@@ -7597,6 +7621,17 @@ def skip_missions(state, body):
         _open_by_keys(state, *dropped)
         _close_missions(state, row)
         _mapped_win(state, row)
+    if aid:
+        for offer in selected:
+            for mid in _ids(offer["mission_unlock"]):
+                _open_earned(state,mid)
+        state["_aid_stage"]=max(upto,int(state.get("_aid_stage") or 0))
+        reconcile_story_entries(state)
+        quests.rules.guide_update(state)
+        if upto>=2:
+            from . import recruit
+            recruit.gasha_index(state,{})
+            return {"spend_gem":0, "zp_capture_ready":1}
     return {"spend_gem": 0}
 
 
@@ -8018,6 +8053,8 @@ def squad_attack_building(state, body):
         coef = int(squads.squad_rows().get(int(rec.get("squad_id") or 0), {}).get("destroy_coef") or 100)
         damage = max(1, squads.panel_attribute(state, rec) * coef // 100)
     defender = _hit_building(state, m, body.get("building_spot_id"), damage)
+    if q is not None and rec and defender is not None and int(defender or 0)==0:
+        quests.record(state,"squad_break_building")
     reply = {"attack_next_turn": int(m["turn"]), "building_defender": defender or 0, "type5_score": 0}
     if q is not None:
         # recorded: attack_next_turn is the current turn, so a HOC may attack again while it has
@@ -12226,6 +12263,7 @@ def coin_battle_finish(state, body, rng=random):
     _add(ui, f"coin{kind}", amount)
     won = killed and seconds <= COIN_LIMIT
     rec = _record_simulation(state, row["id"], 1, won)
+    if won:quests.rules.simulate(state,row["id"],1)
     if won and seconds > 0:
         best = float(rec.get("shortest_in_coinmission") or 0)
         rec["shortest_in_coinmission"] = f"{min(best, seconds) if best > 0 else seconds:.2f}"

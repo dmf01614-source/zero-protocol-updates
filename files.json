@@ -1,5 +1,5 @@
 {
- "version": "1.0.5",
+ "version": "1.0.6",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -7,15 +7,15 @@
   },
   "client_patch/griffin_teaching.lua": {
    "base": null,
-   "sha256": "3fabe17d07a2d836bc96f8f811351f4026ce49b049742ca718d1cf8fc31cd073"
+   "sha256": "2273b2955e19a3b760f32ea15adf94295130f83e61c84e81a8b68eb216102de9"
   },
   "gfserver/account.py": {
    "base": "18ca63583599d77eaabb316c9527cb18d975a22f257cce8bfc287fe0a95e73be",
-   "sha256": "ee48b6e134688d67967413933f7af09854e91928553ad8c6131a71096abf8d8d"
+   "sha256": "0ccdcf55d5a4bbc65e480d6eb83dab4ad7b236d0e73bf19820925a8869cc5e50"
   },
   "gfserver/handlers.py": {
    "base": "96d30d955083f9a2d372620251abc6053fde6660bcdf22138fef1e69f1e88179",
-   "sha256": "584301b985149a5e66a525b7236a58b6ea0b0a7aa4996495bb0b8f4d894df982"
+   "sha256": "b8aa9e64c3c4ab58b8e9f51f07f52bedc6044af8ded2474f146ef78f074d03d2"
   },
   "gfserver/paid_shop.py": {
    "base": "f09c1a59653584f983cd9f39d47f32542dce52de669a5e1f9417be0228db8ffe",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "a06bcf2656734c6d98833d6780ede69e6067c690a78acf389021ed5f269da1e3"
+   "sha256": "a20b4fff93bfa056ec6a09dd60d986473955d39a797bb72b47695a50b1e4a0ca"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -39,7 +39,7 @@
   },
   "terminal-ui/updates.js": {
    "base": null,
-   "sha256": "62ff61cf7f31b08394ddcec12598d22a76f5b72bc05a48c74c755e6cb4ede7d0"
+   "sha256": "261510e15c7259caf9b867ad87f33473e104bbb0bfd3fbfdcb068fb1e1f8c55b"
   },
   "client_patch/griffin_mall_scroll.lua": {
    "base": null,
@@ -63,7 +63,35 @@
   },
   "gfserver/missions.py": {
    "base": "ff5ca3aae849335e0c7205b77432cc77eca539fc32e2fdc3149f91a47e3f0093",
-   "sha256": "256f37b60d6e3e0c76649b1da605f663f816a04e2a356b19365e00366f2925e4"
+   "sha256": "5a06cb25b3e06295bed31d6f8d2e78f0e145a252ef44107d8feb91e7ab98a244"
+  },
+  "gfserver/bingo.py": {
+   "base": "5ad5e740ee6745a6b3d195760ff7bb3233e47e338e9309ccc5fe0e2a027cbe68",
+   "sha256": "0eca72fb87ebe99f50ff90e628d68095b6c21100d1e4144f509bacef5a22116e"
+  },
+  "gfserver/carnival.py": {
+   "base": "bf67325d97d92b0e671747e02a9caa2d720ad84c34f4f6a37d55fb88547ae4be",
+   "sha256": "47add3bec78bef09674aa74edd370be2ab66d6558041ea8b5dc07b8cac9e1704"
+  },
+  "gfserver/gray_zone.py": {
+   "base": "b1882bc731d774ad24d0167cf48e043303a30d9d47b40e0a78a22367d5531ba4",
+   "sha256": "f43ed36dd934a97435e102551ef4ed601d8442c47b488ef295e44c5037828b2e"
+  },
+  "gfserver/quest_rules.py": {
+   "base": null,
+   "sha256": "7a37ff5fe6df35cf35759d001a9e8ed8586e368c2a3a50ac40a46771168309fd"
+  },
+  "gfserver/quests.py": {
+   "base": "02702d97bab795c513c609d5c7c39766eb6417a3a14129b850ef8ef03e006ed9",
+   "sha256": "7cc79597429eae113654d08c1e53704832975d85a40fc5a522054eb20476fbc6"
+  },
+  "gfserver/returnback.py": {
+   "base": "ff247278aa816a580b87ce18d0308f4d801365c58656751d1e15ff5bcd24878b",
+   "sha256": "cfb027cd2552cf1ebf23ef9f6928c49e9b7d1227d7a6489610f8ff33ed76e460"
+  },
+  "gfserver/upgrades.py": {
+   "base": "8da8c9390b25fbb41184a40307f4234fae743ab68cbb8170c4e96f30e9fa5bb0",
+   "sha256": "04c2b796b939b167d11a46580e3f0f9850ec6282405a6cd419b34fc7d55e3524"
   },
   "mods/griffin_unit_8037/art/voice/ACCEPT.adx": {
    "base": "367153e29093968dcdc7ab53436400b338d0f2c43f88fe5f8c7efdcbb7bd4748",

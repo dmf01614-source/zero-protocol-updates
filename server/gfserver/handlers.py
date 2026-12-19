@@ -280,6 +280,7 @@ def _index_reply(req, store, acct):
     oc_delivery.sign(state)
     if mod_save.unworn_missing(state):
         log.info("your save: equipment slots naming equipment you no longer have emptied")
+    quests.rules.migrate(state)
     # Old recruits used ratio_hp as their life. Clamp excess only. Below-cap
     # units retain their wounds until a real repair or client recovery request.
     for unit in workshop._values(state.get("sangvis_with_user_info") or []):
@@ -462,8 +463,12 @@ def _change_state(req, store, change, *, require_reply=False):
             return None
     if (state.get("_mission") or {}).get("resume_sent"):
         state["_mission"]["resume_seen"] = True       # the login that sent it back was read (missions.resume_info)
+    before_quest = quests.rules.observe(state, req.function)
     undo_step = map_undo.before(req.uid, req.function, state)
     reply = change(state)
+    if req.function=="Sangvis/gashaDraw" and reply is not None:
+        state["_capture_introduced"]=1
+        quests.rules.guide_update(state)
     if (require_reply or battle_key) and reply is None:
         return None
     if (isinstance(reply, dict) and "type5_score" not in reply and str(req.function).startswith("Mission/")
@@ -476,6 +481,7 @@ def _change_state(req, store, change, *, require_reply=False):
         # a score map's running score (missions.score_rule); string where the reply had a string
         score = missions.current_score(state)
         reply["type5_score"] = str(score) if isinstance(reply["type5_score"], str) else score
+    quests.rules.changed(state,req.function,req.body,before_quest,reply)
     quests.on_call(state, req.function, req.body, reply)   # daily/weekly/career progress
     carnival.check(state)                                  # carnival rewards go out by mail
     if reply is not None:
@@ -591,7 +597,9 @@ def _squad_training(req):
         if previous is not None:
             same = previous["route"] == req.function and previous["body"] == req.body
             return _json_or_plain(req, previous["reply"] if same else None)
+        before_quest = quests.rules.observe(state, req.function)
         result = _SQUAD_TRAINING[req.function](state, req.body)
+        quests.rules.changed(state, req.function, req.body, before_quest, result)
         if result is not None:
             receipts[rid] = {"route": req.function, "body": req.body, "reply": result}
             state["_squad_receipts"] = receipts
@@ -1267,7 +1275,7 @@ def _set_guide(state, body):
     if isinstance(body, dict) and "guide" in body:
         if missions.tactics.value("open_stages"):
             return "1"
-        state.setdefault("guide_info", {})["guide"] = body["guide"]
+        return quests.rules.guide_update(state,body)
     return "1"
 
 
@@ -1388,7 +1396,9 @@ def _settled_request(req, settle, key):
             same = json.dumps(prior["body"], sort_keys=True) == json.dumps(body, sort_keys=True)
             log.info("%s uid=%s req=%s retry matched=%s", req.function, req.uid, rid, same)
             return _json_or_plain(req, prior["reply"] if same else None)
+        before_quest = quests.rules.observe(state, req.function)
         result = settle(state, body)
+        quests.rules.changed(state, req.function, body, before_quest, result)
         if result is not None:
             state.setdefault(key, {})[rid] = {"body": body, "reply": result}
             quests.on_call(state, req.function, body, result)
