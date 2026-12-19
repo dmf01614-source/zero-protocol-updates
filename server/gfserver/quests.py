@@ -160,6 +160,7 @@ def _state(state, now=None):
         _import_metrics(state, q)
     if "career_imported" not in q:
         _import_career(state, q)
+    _friend_inbox(state, q, now)
     return q
 
 
@@ -940,6 +941,80 @@ def _period_block(q, period):
     return block
 
 
+# Offline social rewards share a regular inbox letter, never a per-achievement
+# notification. The original career/achievement completion lists stay authoritative.
+_FRIEND_OBJECTIVES = frozenset((
+    "friend_visit", "friend_praise", "friend_apply", "friend_count",
+    "borrow_friend_team", "from_friend_build_coin",
+))
+
+
+@lru_cache(maxsize=1)
+def _friend_rows():
+    return {(kind, i): row
+            for kind, rows in ((MAIL_CAREER, career_rows()), (MAIL_ACHIEVEMENT, achievement_rows()))
+            for i, row in rows.items() if row["type"] in _FRIEND_OBJECTIVES}
+
+
+def _friend_inbox(state, q, now):
+    if ("friend_inbox_v1" in q or config.CLIENT_VERSION != "30810"
+            or not rules.unavailable(state, "friend_count")):
+        return
+    rows = _friend_rows()
+    done = {MAIL_CAREER: q["career_done"], MAIL_ACHIEVEMENT: q["achievement_done"]}
+    completed = {(kind, int(n)) for kind, ids in done.items() for n in ids}
+    # V1.0.6 persisted a separate reward per row. Respect received, deleted,
+    # expired and imported completions. Read status alone is not a receipt.
+    mails = _mails(state)
+    paid, pending, replaced = set(), {}, set()
+    keep_lock = False
+    for m in mails:
+        key = (_n(m, "type", 0), _n(m, "sub_id", 0))
+        if key not in rows:
+            continue
+        if _flag(m.get("if_received")) or int(m.get("end_time") or 0) <= now:
+            paid.add(key)
+        else:
+            pending[key] = m
+            replaced.add(m["id"])
+            keep_lock |= _flag(m.get("if_locked"))
+    rewards = []
+    for key, row in rows.items():
+        kind, ident = key
+        if key not in completed:
+            done[kind].append(ident)
+        if key in paid or (key in completed and key not in pending):
+            continue
+        src = pending.get(key)
+        if src is None:
+            src = prizes().get(int(row.get("prize_id") or 0), row)
+        rewards.append(_reward(src))
+    if not rewards:
+        q["friend_inbox_v1"] = ""
+        return
+    package = _merge(rewards)
+    # Package decodes repeated item IDs as a map. Accumulate before serializing.
+    for field in ("item_ids", "gift", "coins"):
+        if not package.get(field):
+            continue
+        totals = {}
+        for pair in package[field].split(","):
+            ident, qty = pair.strip().split("-")
+            totals[ident] = totals.get(ident, 0) + int(qty)
+        package[field] = ",".join(f"{ident}-{qty}" for ident, qty in totals.items())
+    # Reserve a fresh ID above the old mailbox cursor, then retire the originals.
+    mail = send_mail(state, 6, 0, "好友任务奖励汇总", package, now)
+    mail["content"] = (
+        "指挥官，零号协议是离线版本，无法添加好友、互访宿舍或调用好友支援。\n\n"
+        f"为免您逐项领取，我们将 {len(rewards)} 份尚未领取的好友任务和成就奖励合并到了这封信里。"
+        "点击「领取」即可一次收下。已领取的奖励不会重复发放。\n\n——红酒巧克力大列巴"
+    )
+    mail["if_locked"] = keep_lock
+    q["friend_inbox_v1"] = mail["id"]
+    if replaced:
+        mails[:] = [m for m in mails if m["id"] not in replaced]
+
+
 def _check_long_term(state, q, ctx):
     """Reward newly met career quests and achievements by mail."""
     done_c, done_a = set(q["career_done"]), set(q["achievement_done"])
@@ -1281,6 +1356,10 @@ def delete_mails(state, body):
     ids = {str(i) for i in (body or {}).get("mail_ids") or []}
     from . import hongyu_week
     ids.difference_update(hongyu_week.unclaimed(state))
+    bundle = (state.get("_quest") or {}).get("friend_inbox_v1")
+    if bundle in ids and any(m["id"] == bundle and not m["if_received"]
+                             and m["end_time"] > time.time() for m in _mails(state)):
+        ids.discard(bundle)
     state["_mail"] = [m for m in _mails(state) if m["id"] not in ids]
     return {}
 

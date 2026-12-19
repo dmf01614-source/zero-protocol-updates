@@ -1,5 +1,5 @@
 {
- "version": "1.0.6",
+ "version": "1.0.7",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "a20b4fff93bfa056ec6a09dd60d986473955d39a797bb72b47695a50b1e4a0ca"
+   "sha256": "4f9588c97cb1ade0d353c26063f2fe5bfcfb34731f20619501518ce428e17acb"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -83,7 +83,7 @@
   },
   "gfserver/quests.py": {
    "base": "02702d97bab795c513c609d5c7c39766eb6417a3a14129b850ef8ef03e006ed9",
-   "sha256": "7cc79597429eae113654d08c1e53704832975d85a40fc5a522054eb20476fbc6"
+   "sha256": "3a6a59dca6bf8069e55fc0175117965cc26e69819f43012b7910123c9ff5a5cc"
   },
   "gfserver/returnback.py": {
    "base": "ff247278aa816a580b87ce18d0308f4d801365c58656751d1e15ff5bcd24878b",

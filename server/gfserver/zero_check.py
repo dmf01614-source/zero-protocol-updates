@@ -5,8 +5,18 @@ from aiohttp import web
 from . import config
 from .save_guard import checked_path
 
-VERSION = "1.0.6"
+VERSION = "1.0.7"
 HISTORY = [
+ {
+  "version": "1.0.7",
+  "date": "2026-12-19",
+  "title": "好友任务奖励改为合并邮件",
+  "items": [
+   "离线版无法进行好友互动。原本逐项发放的好友任务和成就奖励合并到邮箱的一封「好友任务奖励汇总」。",
+   "邮件只包含尚未领取的奖励。更新后首次登录可在邮箱一次领取，其他任务和签到照常。",
+   "旧版更新器仍通过 GitHub 检查。运行本版安装脚本一次即可改为优先使用腾讯 CNB。"
+  ]
+ },
  {
   "version": "1.0.6",
   "date": "2026-12-19",
