@@ -1,5 +1,5 @@
 {
- "version": "1.0.7",
+ "version": "1.0.8",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "4f9588c97cb1ade0d353c26063f2fe5bfcfb34731f20619501518ce428e17acb"
+   "sha256": "00affc3dbbf45ea09d8fffce90b1624be4c061cefb663732da3f48ca09f113f0"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -92,6 +92,10 @@
   "gfserver/upgrades.py": {
    "base": "8da8c9390b25fbb41184a40307f4234fae743ab68cbb8170c4e96f30e9fa5bb0",
    "sha256": "04c2b796b939b167d11a46580e3f0f9850ec6282405a6cd419b34fc7d55e3524"
+  },
+  "gfserver/recruit.py": {
+   "base": "14f1f72d1ed391d5844c710fb3412072dd0abe427a9ad2e7c01de3f6b33e0ad6",
+   "sha256": "15a4a96045d37e8bf56afc5d1a88d54ec02ebb5728b1eb31379f98b19fe423ee"
   },
   "mods/griffin_unit_8037/art/voice/ACCEPT.adx": {
    "base": "367153e29093968dcdc7ab53436400b338d0f2c43f88fe5f8c7efdcbb7bd4748",

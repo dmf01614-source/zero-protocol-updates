@@ -5,8 +5,17 @@ from aiohttp import web
 from . import config
 from .save_guard import checked_path
 
-VERSION = "1.0.7"
+VERSION = "1.0.8"
 HISTORY = [
+ {
+  "version": "1.0.8",
+  "date": "2026-12-19",
+  "title": "修复火神重工首次试用断线",
+  "items": [
+   "修复收归行动「斯氏联合基地」首次火神重工 4 连试用请求被拒绝的问题。",
+   "试用会按正常收归流程结算，不扣委托或脉冲次数。同一份试用可结算一次，重试和重登不会重复发奖。"
+  ]
+ },
  {
   "version": "1.0.7",
   "date": "2026-12-19",
