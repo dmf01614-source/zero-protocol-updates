@@ -1,5 +1,5 @@
 {
- "version": "1.0.8",
+ "version": "1.0.10",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "00affc3dbbf45ea09d8fffce90b1624be4c061cefb663732da3f48ca09f113f0"
+   "sha256": "7ea3f69b263c7c1f3da4ca60ae01d72adab4383a7b2147f3b354dd7226bfab26"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -35,11 +35,11 @@
   },
   "terminal-ui/updates.css": {
    "base": null,
-   "sha256": "f6b5b232f4f6110bb26ca2987d3b2dd0e71c162b3cd4f16241298a9cc4ff5991"
+   "sha256": "ac06e6be0f395757baa2edd7e47ad0b20a98c5f346c59ca19f1d1dbcfc01facf"
   },
   "terminal-ui/updates.js": {
    "base": null,
-   "sha256": "261510e15c7259caf9b867ad87f33473e104bbb0bfd3fbfdcb068fb1e1f8c55b"
+   "sha256": "e864a7274177f0a1786c46fb56a576a3eb73d2511272d08f33729479dfab3036"
   },
   "client_patch/griffin_mall_scroll.lua": {
    "base": null,
@@ -83,7 +83,7 @@
   },
   "gfserver/quests.py": {
    "base": "02702d97bab795c513c609d5c7c39766eb6417a3a14129b850ef8ef03e006ed9",
-   "sha256": "3a6a59dca6bf8069e55fc0175117965cc26e69819f43012b7910123c9ff5a5cc"
+   "sha256": "06bd54d003b14536f358eaa7d966928fbd3f8537cbed80c049fdd338c6e1933d"
   },
   "gfserver/returnback.py": {
    "base": "ff247278aa816a580b87ce18d0308f4d801365c58656751d1e15ff5bcd24878b",
@@ -96,6 +96,14 @@
   "gfserver/recruit.py": {
    "base": "14f1f72d1ed391d5844c710fb3412072dd0abe427a9ad2e7c01de3f6b33e0ad6",
    "sha256": "15a4a96045d37e8bf56afc5d1a88d54ec02ebb5728b1eb31379f98b19fe423ee"
+  },
+  "gfserver/squads.py": {
+   "base": "6a954666336a97e0e6384b2e212c91812f9e85a07fdb261c1fbc965c2b4dbed1",
+   "sha256": "44478f864609d1a16166f57d6d09fddce2f0699427a6152eec46f40891d37580"
+  },
+  "terminal-ui/terminal.js": {
+   "base": "ac8b42146e721040b9f21f3e27d581642de5104c3950928acca3a5b733f6dfa3",
+   "sha256": "1cf75b0c206db4efe0a81cd9e2a4335283aa10e149d6d5d043cc66d551121dfc"
   },
   "mods/griffin_unit_8037/art/voice/ACCEPT.adx": {
    "base": "367153e29093968dcdc7ab53436400b338d0f2c43f88fe5f8c7efdcbb7bd4748",

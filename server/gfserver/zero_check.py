@@ -5,8 +5,29 @@ from aiohttp import web
 from . import config
 from .save_guard import checked_path
 
-VERSION = "1.0.8"
+VERSION = "1.0.10"
 HISTORY = [
+ {
+  "version": "1.0.10",
+  "date": "2026-12-20",
+  "title": "修复新手邮件跳级和重装小队数据折算",
+  "items": [
+   "好友与兵棋的离线奖励合并为一封邮件，保留物品、资源和家具。领取这封信及由它触发的资源、家具成就不再额外增加指挥官经验。正常游玩所得的经验照常发放，已有等级不回退。",
+   "修复重装小队解锁、晋升和迭代时中枢数据折算错误。每份中枢数据按 50 点计算，纯净样本仍为每份 1 点。",
+   "修改器中的「战棋行动点免扣除」改名为「战棋无限步数（行动点免扣除）」，保留原开关状态。",
+   "一并提供双源下载重试和更详细的更新失败提示。已经开启自动更新的玩家重开 GM 即可获取本次玩法修复。要升级更新器本身，请运行一次本版「安装自动更新.cmd」。"
+  ]
+ },
+ {
+  "version": "1.0.9",
+  "date": "2026-12-19",
+  "title": "加固双源自动更新与失败诊断",
+  "items": [
+   "修复自动更新检查与下载绑死单一来源的问题：即使在主源暂未同步时从 GitHub 查到新版，下载阶段仍会优先尝试腾讯 CNB 再回退 GitHub，并放宽腾讯云 COS 跳转白名单。",
+   "细化更新失败原因：status.txt 与 GM「检查更新」弹窗现在会区分显示连接超时、HTTP 状态码、体积不符或哈希校验失败，不再笼统提示「下载未完成或校验失败」。",
+   "已启用旧版自动更新的玩家可通过自动更新直接拿到 GM 诊断增强；如需将更新器本身升级为新版双源下载与重试策略，请退出游戏和 GM 后运行一次本版「安装自动更新.cmd」。"
+  ]
+ },
  {
   "version": "1.0.8",
   "date": "2026-12-19",
@@ -131,12 +152,24 @@ def _history(ack=None):
     return result
 
 
+def _last_status(folder):
+    try:
+        sf = folder / "status.txt"
+        if sf.is_file():
+            lines = [x.strip() for x in sf.read_text("utf-8-sig", errors="replace").splitlines() if x.strip()]
+            if lines:
+                return lines[-1][:240]
+    except OSError:
+        pass
+    return None
+
+
 def _status():
     root = config.ROOT
     folder = checked_path(root / "zero-updates")
     installed = (root / "zero_update.py").is_file() and (folder / "installed.json").is_file()
     return dict(current=VERSION, installed=installed, automatic=installed and not (folder / "disabled.txt").exists(),
-                latest=None, checked=time.strftime("%Y-%m-%d %H:%M:%S"))
+                latest=None, checked=time.strftime("%Y-%m-%d %H:%M:%S"), last_status=_last_status(folder))
 
 
 def _check():
@@ -153,8 +186,8 @@ def _check():
         comparison = update.ver(latest) > update.ver(current)
         state.update(latest=latest, status="available" if comparison else "current",
                      size=info["size"], checked=time.strftime("%Y-%m-%d %H:%M:%S"))
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
-        state.update(status="unavailable")
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+        state.update(status="unavailable", error=str(exc)[:200])
     return state
 
 

@@ -160,7 +160,7 @@ def _state(state, now=None):
         _import_metrics(state, q)
     if "career_imported" not in q:
         _import_career(state, q)
-    _friend_inbox(state, q, now)
+    _social_inbox(state, q, now)
     return q
 
 
@@ -781,6 +781,11 @@ def _prize_mail(state, kind, sub_id, title, prize_id):
 def grant(state, mail):
     """Add a mail's reward to the save; returns the package for the client."""
     from . import commander_progress, factory, workshop
+    q = state.get("_quest") or {}
+    social = (config.CLIENT_VERSION == "30810" and mail.get("id")
+              and mail["id"] == q.get("social_inbox_v2") and not mail.get("if_received"))
+    if social:
+        existing = _social_thresholds(state, q)
     ui = state["user_info"]
     pkg = {k: mail[k] for k in RES + LISTS + WEAR + ("gun_id",) if k in mail}
     for k in RES:
@@ -875,6 +880,8 @@ def grant(state, mail):
     if "id" in mail:
         from . import hongyu_week
         hongyu_week.received(state, mail)
+    if social:
+        return _settle_social_thresholds(state, q, existing, pkg)
     return pkg
 
 
@@ -947,28 +954,80 @@ _FRIEND_OBJECTIVES = frozenset((
     "friend_visit", "friend_praise", "friend_apply", "friend_count",
     "borrow_friend_team", "from_friend_build_coin",
 ))
+_CHESS_OBJECTIVES = frozenset((
+    "number_of_game", "number_of_wingame", "number_of_losegame",
+    "chess_num_circle", "chess_num_kill",
+))
 
 
 @lru_cache(maxsize=1)
-def _friend_rows():
+def _social_rows():
     return {(kind, i): row
             for kind, rows in ((MAIL_CAREER, career_rows()), (MAIL_ACHIEVEMENT, achievement_rows()))
-            for i, row in rows.items() if row["type"] in _FRIEND_OBJECTIVES}
+            for i, row in rows.items() if row["type"] in _FRIEND_OBJECTIVES | _CHESS_OBJECTIVES}
 
 
-def _friend_inbox(state, q, now):
-    if ("friend_inbox_v1" in q or config.CLIENT_VERSION != "30810"
-            or not rules.unavailable(state, "friend_count")):
+def _combine_quantities(package):
+    # Package decodes repeated item IDs as a map. Accumulate before serializing.
+    for field in ("item_ids", "gift", "coins"):
+        if not package.get(field):
+            continue
+        totals = {}
+        for pair in package[field].split(","):
+            ident, qty = pair.strip().split("-")
+            totals[ident] = totals.get(ident, 0) + int(qty)
+        package[field] = ",".join(f"{ident}-{qty}" for ident, qty in totals.items())
+
+
+def _social_thresholds(state, q):
+    # Only milestones whose conditions can change from this offline grant.
+    ctx = _Ctx(state, q)
+    done = set(q["achievement_done"])
+    return {i for i, r in achievement_rows().items() if i not in done
+            and (r["type"] in ("max_mp", "max_ammo", "max_mre", "max_part")
+                 or "furniture" in r["type"]) and _met(ctx, r)}
+
+
+def _settle_social_thresholds(state, q, existing, package):
+    # Preserve all previously earned achievements. Only new thresholds caused
+    # by this exact grant share its non-XP policy. Their own resources can
+    # cross another threshold, so settle to a fixed point before going home.
+    while True:
+        triggered = _social_thresholds(state, q) - existing
+        if not triggered:
+            break
+        for i in sorted(triggered):
+            row = achievement_rows()[i]
+            reward = _reward(prizes().get(int(row.get("prize_id") or 0), row))
+            reward.pop("user_exp", None)
+            q["achievement_done"].append(i)
+            package = _merge((package, grant(state, reward)))
+    _combine_quantities(package)
+    return package
+
+
+def _social_inbox(state, q, now):
+    if "social_inbox_v2" in q or config.CLIENT_VERSION != "30810":
         return
-    rows = _friend_rows()
+    rows = {key: row for key, row in _social_rows().items()
+            if rules.unavailable(state, row["type"])}
     done = {MAIL_CAREER: q["career_done"], MAIL_ACHIEVEMENT: q["achievement_done"]}
     completed = {(kind, int(n)) for kind, ids in done.items() for n in ids}
-    # V1.0.6 persisted a separate reward per row. Respect received, deleted,
-    # expired and imported completions. Read status alone is not a receipt.
+    # Earlier builds mailed friend rewards together and chess rewards separately.
+    # Respect received, deleted, expired and imported completions.
     mails = _mails(state)
     paid, pending, replaced = set(), {}, set()
     keep_lock = False
+    rewards = []
+    legacy_id = q.get("friend_inbox_v1")
     for m in mails:
+        if (legacy_id and str(m["id"]) == str(legacy_id)
+                and _n(m, "type", 0) == 6 and _n(m, "sub_id", -1) == 0):
+            if not _flag(m.get("if_received")) and int(m.get("end_time") or 0) > now:
+                rewards.append(_reward(m))
+                replaced.add(m["id"])
+                keep_lock |= _flag(m.get("if_locked"))
+            continue
         key = (_n(m, "type", 0), _n(m, "sub_id", 0))
         if key not in rows:
             continue
@@ -978,7 +1037,6 @@ def _friend_inbox(state, q, now):
             pending[key] = m
             replaced.add(m["id"])
             keep_lock |= _flag(m.get("if_locked"))
-    rewards = []
     for key, row in rows.items():
         kind, ident = key
         if key not in completed:
@@ -989,30 +1047,24 @@ def _friend_inbox(state, q, now):
         if src is None:
             src = prizes().get(int(row.get("prize_id") or 0), row)
         rewards.append(_reward(src))
-    if not rewards:
-        q["friend_inbox_v1"] = ""
-        return
     package = _merge(rewards)
-    # Package decodes repeated item IDs as a map. Accumulate before serializing.
-    for field in ("item_ids", "gift", "coins"):
-        if not package.get(field):
-            continue
-        totals = {}
-        for pair in package[field].split(","):
-            ident, qty = pair.strip().split("-")
-            totals[ident] = totals.get(ident, 0) + int(qty)
-        package[field] = ",".join(f"{ident}-{qty}" for ident, qty in totals.items())
-    # Reserve a fresh ID above the old mailbox cursor, then retire the originals.
-    mail = send_mail(state, 6, 0, "好友任务奖励汇总", package, now)
-    mail["content"] = (
-        "指挥官，零号协议是离线版本，无法添加好友、互访宿舍或调用好友支援。\n\n"
-        f"为免您逐项领取，我们将 {len(rewards)} 份尚未领取的好友任务和成就奖励合并到了这封信里。"
-        "点击「领取」即可一次收下。已领取的奖励不会重复发放。\n\n——红酒巧克力大列巴"
-    )
-    mail["if_locked"] = keep_lock
-    q["friend_inbox_v1"] = mail["id"]
+    # Automatic offline completion is not player-earned commander experience.
+    package.pop("user_exp", None)
     if replaced:
         mails[:] = [m for m in mails if m["id"] not in replaced]
+    if not package:
+        q["social_inbox_v2"] = ""
+        return
+    _combine_quantities(package)
+    # The mailbox cursor still advances beyond any of the replaced IDs.
+    mail = send_mail(state, 6, 0, "好友与兵棋奖励汇总", package, now)
+    mail["content"] = (
+        "指挥官，零号协议的离线环境无法完成好友互动和兵棋真人对战。\n\n"
+        "这些任务和成就的物品与资源奖励已合并到本邮件，点击「领取」即可一次收下。"
+        "由本信触发的资源和家具成就也会一并发放物品，不额外增加指挥官经验。\n\n——红酒巧克力大列巴"
+    )
+    mail["if_locked"] = keep_lock
+    q["social_inbox_v2"] = mail["id"]
 
 
 def _check_long_term(state, q, ctx):
@@ -1260,6 +1312,9 @@ def _claimable_mails(state):
     visible = _available_mails(state)
     if config.CLIENT_VERSION != "30810":
         return visible
+    # A stale client may still submit the ID of an expired locked letter.
+    now = time.time()
+    visible = [m for m in visible if m["end_time"] > now]
     pending = {int(m["sub_id"]) for m in visible if m["type"] == MAIL_CAREER
                and not m["if_received"] and str(m.get("sub_id")).isdigit()}
     if not pending:
@@ -1279,6 +1334,8 @@ def _claimable_mails(state):
 
 def _available_mails(state):
     """Keep old event mail intact until its whole package exists in the active CN tables."""
+    if config.CLIENT_VERSION == "30810" and "social_inbox_v2" not in (state.get("_quest") or {}):
+        _state(state)
     visible = _mails(state)
     from . import hongyu_week
     pending = hongyu_week.unclaimed(state)
@@ -1356,7 +1413,9 @@ def delete_mails(state, body):
     ids = {str(i) for i in (body or {}).get("mail_ids") or []}
     from . import hongyu_week
     ids.difference_update(hongyu_week.unclaimed(state))
-    bundle = (state.get("_quest") or {}).get("friend_inbox_v1")
+    if config.CLIENT_VERSION == "30810" and "social_inbox_v2" not in (state.get("_quest") or {}):
+        _state(state)
+    bundle = (state.get("_quest") or {}).get("social_inbox_v2")
     if bundle in ids and any(m["id"] == bundle and not m["if_received"]
                              and m["end_time"] > time.time() for m in _mails(state)):
         ids.discard(bundle)
@@ -1368,4 +1427,11 @@ def quick_get_all_mails(state, body):
     """Index/quickGetResourceInMails: claim every unclaimed mail; the reply is one package
     (RequestQuickGetResourceInMails reads it with Package$$GetPackage)."""
     picked = [m for m in _claimable_mails(state) if not m["if_received"] and m["end_time"] > time.time()]
-    return quiet_records(state, _merge(grant(state, m) for m in picked))
+    # Let independently earned rewards cross their own thresholds first.
+    social_id = (state.get("_quest") or {}).get("social_inbox_v2")
+    if social_id:
+        picked.sort(key=lambda m: m["id"] == social_id)
+    package = _merge(grant(state, m) for m in picked)
+    if social_id and picked and picked[-1]["id"] == social_id:
+        _combine_quantities(package)
+    return quiet_records(state, package)

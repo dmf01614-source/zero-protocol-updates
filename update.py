@@ -81,64 +81,108 @@ def channel(b):
     ver(info['version'])
     return info
 from http.client import HTTPException
+from urllib.error import HTTPError, URLError
 CNB_REPO='zero-protocol-2026/updates'
 # Candidate used only in the integration sandbox. Repository is supplied by the test runner.
 CNB='https://cnb.cool/'+CNB_REPO+'/-/'
 CNB_CHANNEL=CNB+'git/raw/main/channel.json'
 GH_CHANNELS=(SITE+'/releases/latest/download/channel.json','https://raw.githubusercontent.com/'+PROJECT+'/main/channel.json')
 CNB_HOSTS=('cnb.cool','asset.cnb.cool')
+CNB_SUFFIXES=('.cnb.cool','.myqcloud.com','.tencentcos.cn')
 GH_HOSTS=('github.com','raw.githubusercontent.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com','api.github.com')
+def is_cnb_host(h):
+    return bool(h) and (h in CNB_HOSTS or h.endswith(CNB_SUFFIXES))
+def is_gh_host(h):
+    return bool(h) and h in GH_HOSTS
 def valid_url(u):
     x=urlsplit(u)
-    fail(x.scheme=='https' and x.hostname in CNB_HOSTS+GH_HOSTS and x.port in (None,443) and x.username is None and x.password is None,'下载地址不受信任')
+    fail(x.scheme=='https' and (is_cnb_host(x.hostname) or is_gh_host(x.hostname)) and x.port in (None,443) and x.username is None and x.password is None,'下载地址不受信任')
 def check_hop(src,dst):
     valid_url(src)
     valid_url(dst)
-    fail((urlsplit(src).hostname in CNB_HOSTS)==(urlsplit(dst).hostname in CNB_HOSTS),'跨源跳转无效')
+    fail(is_cnb_host(urlsplit(src).hostname)==is_cnb_host(urlsplit(dst).hostname),'跨源跳转无效')
 class Redirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
         check_hop(req.full_url,newurl)
         return super().redirect_request(req,fp,code,msg,headers,newurl)
+def _err_note(exc):
+    if isinstance(exc,HTTPError):return f'HTTP {exc.code}'
+    if isinstance(exc,URLError):
+        r=exc.reason
+        if isinstance(r,TimeoutError) or 'timed out' in str(r).lower():return '连接超时'
+        return '网络错误('+type(r).__name__+')'
+    if isinstance(exc,TimeoutError):return '读取超时'
+    if isinstance(exc,(OSError,HTTPException)):return '连接中断('+type(exc).__name__+')'
+    return str(exc)[:48] or type(exc).__name__
 def fetch(url,limit,timeout,total):
     valid_url(url)
     start=time.monotonic()
     with build_opener(Redirect()).open(Request(url,headers={'User-Agent':'ZeroProtocol/1','Cache-Control':'no-cache'}),timeout=timeout) as r:
         check_hop(url,r.geturl())
-        fail(r.status==200,'下载不完整')
+        fail(r.status==200,'状态码异常('+str(r.status)+')')
         buf=bytearray()
         while True:
-            fail(time.monotonic()-start<total,'下载超时')
+            fail(time.monotonic()-start<total,'下载总耗时超时')
             block=r.read(min(262144,limit+1-len(buf)))
             if not block:break
-            buf.extend(block);fail(len(buf)<=limit,'下载超出上限')
+            buf.extend(block);fail(len(buf)<=limit,'下载体积超出上限')
         return bytes(buf)
-def resolve_channel():
+def resolve_channel(check_fallback=False):
     current=ver(read(STATE)['version']) if STATE.exists() else (0,0,0)
-    for url in (CNB_CHANNEL,)+GH_CHANNELS:
+    best=None
+    notes=[]
+    def probe(label,url,timeout,total):
+        nonlocal best
         try:
-            info=channel(fetch(url,8192,4,10))
-            if ver(info['version'])>=current:return info,url==CNB_CHANNEL
-        except Exception:
-            continue
-    raise ValueError('无法读取有效签名清单，保留本地版本。')
+            info=channel(fetch(url,8192,timeout,total))
+            v=ver(info['version'])
+            if best is None or v>best[0]:best=(v,info,label=='CNB')
+            return v
+        except Exception as exc:
+            notes.append(label+':'+_err_note(exc))
+            return None
+    cnb_v=probe('CNB',CNB_CHANNEL,4,10)
+    if best is not None and cnb_v is not None and (cnb_v>current or (cnb_v==current and not check_fallback)):
+        return best[1],True
+    for url in GH_CHANNELS:
+        gh_v=probe('GitHub',url,3 if cnb_v is not None else 5,8 if cnb_v is not None else 12)
+        if gh_v is not None and gh_v>current:break
+    if best is not None and best[0]>=current:
+        return best[1],best[2]
+    detail=('（'+'；'.join(notes[:3])+'）') if notes else ''
+    raise ValueError('无法读取有效签名清单，保留本地版本'+detail)
 def latest():
-    return resolve_channel()[0]
-def download(info,primary):
+    return resolve_channel(check_fallback=True)[0]
+def download(info,primary=True):
     ver(info['version'])
     path='releases/download/v'+info['version']+'/server.zip'
-    sources=(CNB,SITE+'/') if primary else (SITE+'/',)
-    for site in sources:
+    sources=(('CNB',CNB),('GitHub',SITE+'/'))
+    notes=[]
+    for label,site in sources:
         url=site+path
-        for attempt in range(2):
+        last_err=None
+        for attempt in range(3):
             try:
-                b=fetch(url,info['size'],14,160)
-                if len(b)==info['size'] and digest(b)==info['sha256']:return b
-                break
-            except ValueError:
-                break
-            except (OSError,HTTPException):
-                continue
-    raise ValueError('更新下载未完成或校验失败，已保留原版本')
+                b=fetch(url,info['size'],20,180)
+                if len(b)!=info['size']:
+                    last_err=f'体积不符({len(b)}/{info["size"]})'
+                    continue
+                if digest(b)!=info['sha256']:
+                    last_err='SHA-256校验不匹配'
+                    break
+                return b
+            except HTTPError as exc:
+                last_err=_err_note(exc)
+                if exc.code in (403,404,410):break
+            except ValueError as exc:
+                last_err=_err_note(exc)
+                if '不受信任' in last_err or '跨源' in last_err or '超出上限' in last_err:break
+            except (OSError,HTTPException) as exc:
+                last_err=_err_note(exc)
+            if attempt<2:time.sleep(0.8*(attempt+1))
+        if last_err:notes.append(f'{label}:{last_err}')
+    detail=('（'+'；'.join(notes)+'）') if notes else ''
+    raise ValueError('更新下载失败，已保留原版本'+detail)
 
 def allowed(n):
     return bool(re.fullmatch(r'gfserver/[a-zA-Z0-9_]+\.py|client_patch/[a-zA-Z0-9_]+\.lua|terminal-ui/[\w-]+\.(?:js|css|html)|terminal-ui/voice/(?:irodori/)?(?:[a-z0-9-]+\.wav|lines\.json)|mods/griffin_unit_8037/art/voice/[A-Z0-9_]+\.adx',n,re.ASCII))

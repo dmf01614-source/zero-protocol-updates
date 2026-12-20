@@ -6,7 +6,7 @@
 #zp-updates strong{display:block;color:var(--white);font:600 21px/1.6 var(--mono)}
 #zp-updates #zp-remote{color:var(--bright)}
 #zp-result{margin-top:18px;font-weight:700;font-size:15px}
-#zp-detail{min-height:40px;line-height:1.6;margin:5px 0 16px}
+#zp-detail{min-height:40px;line-height:1.6;margin:5px 0 16px;white-space:pre-line}
 #zp-updates footer{display:flex;justify-content:flex-end;gap:8px}
 #zp-check,#diagnose,#logs{flex:none;white-space:nowrap}
 #zp-check:before{content:"↻";font-size:13px;margin-right:4px}

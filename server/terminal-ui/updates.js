@@ -24,15 +24,17 @@
       detail.textContent="请先退出游戏和 GM，安装零号协议更新补丁。";return;
     }
     const mode=state.automatic?"启动 GM 时会自动检查并安装私服更新。":"自动更新已暂停，仍可手动检查。";
+    const tail=state.last_status?"\n最近记录："+state.last_status:"";
     if(state.status==="available"){
       result.textContent="发现新版本　"+(state.size/1048576).toFixed(1)+" MB";
-      detail.textContent=state.automatic?"退出游戏并重开 GM 即可自动下载并安装。":"请先开启自动更新，再退出游戏并重开 GM。";
+      detail.textContent=(state.automatic?"退出游戏并重开 GM 即可自动下载并安装。":"请先开启自动更新，再退出游戏并重开 GM。")+tail;
     }else if(state.status==="current"){
       result.textContent="已是最新版本";
       detail.textContent=state.checked+"　·　已验证发布签名。"+mode;
     }else{
       result.textContent="未能连接更新源或验证版本清单";
-      detail.textContent="当前版本仍可使用。也可从百度网盘「零号协议-免解压整合版」下载新版补丁，退出游戏和 GM 后按包内说明安装。"+mode;
+      const why=state.error?"（"+state.error+"）":"";
+      detail.textContent="当前版本仍可使用。"+why+"也可从百度网盘「零号协议-免解压整合版」下载新版补丁，退出游戏和 GM 后按包内说明安装。"+mode+tail;
     }
   }
   async function send(action){
