@@ -328,6 +328,9 @@ def home(state, body, now=None):
              "daily": q["daily"], "weekly": q["weekly"],
              "fetter_bounty_with_user": state.get("fetter_bounty_with_user") or [],
              "squad_data_daily": state.get("squad_data_daily") or []}
+    # The native price alone cannot distinguish a free tier from a redeemed one.
+    if state.get("_aid_stage") in (1, 2, 3):
+        reply["zp_aid_stage"] = state["_aid_stage"]
     return reply
 
 

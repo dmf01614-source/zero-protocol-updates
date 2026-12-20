@@ -1620,10 +1620,28 @@ def _won_ids(state):
             if int(item.get("win_counter") or 0) > 0}
 
 
+# CN 30810 requires at least rank B to recognize a prerequisite clear.
+# An aid victory used to have one win and a bronze medal but no rank.
+_AID_CLEAR_RANK = "3"
+
+
+def _restore_aid_ranks(state):
+    stage = state.get("_aid_stage")
+    if stage not in (1, 2, 3):
+        return
+    covered = {mid for tier in stc.table("mission_skip") if int(tier["stage"]) <= stage
+               for mid in _ids(tier["mission"])}
+    for row in state.get("mission_with_user_info") or ():
+        if (int(row["mission_id"]) in covered and int(row.get("win_counter") or 0) > 0
+                and str(row.get("medal1")) == "1" and not int(row.get("bestrank") or 0)):
+            row["bestrank"] = _AID_CLEAR_RANK
+
+
 def reconcile_story_entries(state):
     """Rebuild earned entries on login without replaying victories or rewards."""
     if config.CLIENT_VERSION != "30810":
         return
+    _restore_aid_ranks(state)
     wins = _won_ids(state)
     if wins:
         for source, targets in _earned_links().items():
@@ -7628,10 +7646,12 @@ def skip_missions(state, body):
         state["_aid_stage"]=max(upto,int(state.get("_aid_stage") or 0))
         reconcile_story_entries(state)
         quests.rules.guide_update(state)
+        reply = {"spend_gem": 0, "zp_aid_stage": state["_aid_stage"]}
         if upto>=2:
             from . import recruit
             recruit.gasha_index(state,{})
-            return {"spend_gem":0, "zp_capture_ready":1}
+            reply["zp_capture_ready"] = 1
+        return reply
     return {"spend_gem": 0}
 
 

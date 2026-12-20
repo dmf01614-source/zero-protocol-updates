@@ -412,7 +412,11 @@ def after(s,fn,b,reply):
     elif fn=='Sangvis/duplicateBattlefinish' and num(b.get('if_win'))==1:
         simulate(s,num(b.get('challenge_type')),1,True)
     elif fn=='Sangvis/gashaDraw' and 'sangvis_gasha_info' in a:
-        if num(b.get('draw_type'))==2:earned(s,'sangvis_aided_retrieval',num(b.get('draw_param')))
+        if num(b.get('draw_type'))==2:
+            # One unit or failure prize per settled attempt. The trial's
+            # selector value in the request can exceed the actual award.
+            attempts = len(a['sangvis_info']) + len(a['prize_info'])
+            earned(s,'sangvis_aided_retrieval',attempts)
         else:earned(s,'sangvis_daily_retrieval')
     elif fn=='Sangvis/advance':
         earned(s,'sangvis_advance');earned(s,'upgrade_value')

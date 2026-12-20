@@ -1,5 +1,5 @@
 {
- "version": "1.0.10",
+ "version": "1.0.11",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -7,11 +7,11 @@
   },
   "client_patch/griffin_teaching.lua": {
    "base": null,
-   "sha256": "2273b2955e19a3b760f32ea15adf94295130f83e61c84e81a8b68eb216102de9"
+   "sha256": "0b33868b16220aa60b28cd04e8883c67ded99519f3927ca45980f5dc6c0f98e3"
   },
   "gfserver/account.py": {
    "base": "18ca63583599d77eaabb316c9527cb18d975a22f257cce8bfc287fe0a95e73be",
-   "sha256": "0ccdcf55d5a4bbc65e480d6eb83dab4ad7b236d0e73bf19820925a8869cc5e50"
+   "sha256": "09a15764f384f9a98b41fb58af10972ec303700ef1cb4637908407db9f7ed587"
   },
   "gfserver/handlers.py": {
    "base": "96d30d955083f9a2d372620251abc6053fde6660bcdf22138fef1e69f1e88179",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "7ea3f69b263c7c1f3da4ca60ae01d72adab4383a7b2147f3b354dd7226bfab26"
+   "sha256": "c0aa9e8831c7b8b83e0beb57c6b6640fd8feae80f46df5cfb750e3c3861a57d5"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -63,7 +63,7 @@
   },
   "gfserver/missions.py": {
    "base": "ff5ca3aae849335e0c7205b77432cc77eca539fc32e2fdc3149f91a47e3f0093",
-   "sha256": "5a06cb25b3e06295bed31d6f8d2e78f0e145a252ef44107d8feb91e7ab98a244"
+   "sha256": "71d185ac5deeeb1dd2fe2a9688d8e3aa9f8e3f3b80f5a36b2f1783dc2dffbe21"
   },
   "gfserver/bingo.py": {
    "base": "5ad5e740ee6745a6b3d195760ff7bb3233e47e338e9309ccc5fe0e2a027cbe68",
@@ -79,7 +79,7 @@
   },
   "gfserver/quest_rules.py": {
    "base": null,
-   "sha256": "7a37ff5fe6df35cf35759d001a9e8ed8586e368c2a3a50ac40a46771168309fd"
+   "sha256": "7a917da4a991f83ee70f080a7596255ded37a8d83bf1df225b5e4041666d9b71"
   },
   "gfserver/quests.py": {
    "base": "02702d97bab795c513c609d5c7c39766eb6417a3a14129b850ef8ef03e006ed9",
@@ -95,7 +95,7 @@
   },
   "gfserver/recruit.py": {
    "base": "14f1f72d1ed391d5844c710fb3412072dd0abe427a9ad2e7c01de3f6b33e0ad6",
-   "sha256": "15a4a96045d37e8bf56afc5d1a88d54ec02ebb5728b1eb31379f98b19fe423ee"
+   "sha256": "f715a6d3f6e9c3ec1da43099810534ad8621cb29be8cbdd4789739de656d0009"
   },
   "gfserver/squads.py": {
    "base": "6a954666336a97e0e6384b2e212c91812f9e85a07fdb261c1fbc965c2b4dbed1",

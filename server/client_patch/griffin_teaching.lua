@@ -38,8 +38,22 @@ do
             return tostring(user.userId)
         end
     end
+    local aidOwner,aidStage
+    local function readAid(json)
+        aidOwner,aidStage=owner(),0
+        if json and json:Contains("zp_aid_stage") then
+            local stage=tonumber(json:GetValue("zp_aid_stage"):ToString())
+            if stage and stage>=1 and stage<=3 then aidStage=stage end
+        end
+    end
+    hook(CS.RequestHomeData,"SuccessJsonHandleData",function(self,json)
+        local good,why=pcall(readAid,json)
+        if not good then report("home aid",why) end
+        return self:SuccessJsonHandleData(json)
+    end)
     hook(CS.RequestMissionSkip,"SuccessJsonHandleData",function(self,json)
         local success,why=pcall(function()
+            if json and json:Contains("zp_aid_stage") then readAid(json) end
             if json and json:Contains("zp_capture_ready") and
                 tonumber(json:GetValue("zp_capture_ready"):ToString())==1 then
                 captureOwner=owner()
@@ -115,7 +129,7 @@ do
         pending=previous
         if not good then error(err) end
         -- Init can be followed by a delayed Start. Track the actual owner.
-        if id==5 or id==8 or id==9 then
+        if id==5 or id==8 or id==9 or id==134 or id==135 or id==136 then
             pcall(function() bind(G.Instance,id) end)
         end
     end)
@@ -145,6 +159,33 @@ do
         if current and current.owner==self then reset(current); current=nil end
         return self:OnDestroy()
     end)
+    -- One recruitment lesson spans the lobby, the base and the result.
+    -- Arm on the skip button, but change nothing until the native confirmation.
+    -- Skip() itself is also used for automatic guide transitions.
+    local function captureLesson(s)
+        return s and (s.id==134 or s.id==135 or s.id==136)
+    end
+    hook(G,"OnClickSkipButton",function(self,...)
+        local s=current
+        if captureLesson(s) and s.owner==self then s.skipOwner=owner() end
+        return self:OnClickSkipButton(...)
+    end)
+    hook(G,"Skip",function(self,...)
+        local s=current
+        if captureLesson(s) and s.owner==self and s.skipOwner and s.skipOwner==owner() then
+            s.skipOwner=nil
+            local good,why=pcall(function()
+                local flags=C.Instance.arrGuideStatus
+                if flags and flags.Length>136 then
+                    local done=type(flags[134])=="boolean" or 1
+                    for i=134,136 do flags[i]=done end
+                end
+            end)
+            if not good then report("capture skip",why) end
+        end
+        -- Native code writes the current course and sends the single guide update.
+        return self:Skip(...)
+    end)
     local function formation(s)
         return s and (s.id==5 or s.id==8 or s.id==9)
     end
@@ -156,6 +197,14 @@ do
     end
     hook(G,"GetTargetByName",function(self,name,retry)
         local s=current
+        if captureLesson(s) and s.owner==self then
+            s.skipOwner=nil
+            -- The original dorm shortcut was replaced by the stronghold button.
+            if s.id==134 and name=="btnDorm" and not U.GameObject.Find("btnDorm")
+                    and U.GameObject.Find("Btn_MotherBase") then
+                name="Btn_MotherBase"
+            end
+        end
         if s and s.owner==self and formation(s) then
             reset(s)
             s.serial=s.serial+1
@@ -285,6 +334,49 @@ do
         image.color=color;image.raycastTarget=raycast
         return image
     end
+    -- Preserve the original controls for every tier not redeemed by this UID.
+    local function showAid(self)
+        local list=self.transform:Find("Main/Scroll/List")
+        if not alive(list) then return end
+        local stage=aidOwner and aidOwner==owner() and aidStage or 0
+        for i=1,3 do
+            local item=list:Find("MissionSkipItem"..i)
+            local price=alive(item) and item:Find("Price") or nil
+            if alive(price) then
+                local tag=item:Find("GriffinAidApplied")
+                if i<=stage then
+                    if not alive(tag) then
+                        local go,rect=node(item,"GriffinAidApplied",1,1,0,0)
+                        rect.anchorMin=price.anchorMin;rect.anchorMax=price.anchorMax
+                        rect.pivot=price.pivot;rect.sizeDelta=price.sizeDelta
+                        rect.anchoredPosition=price.anchoredPosition
+                        rect.localScale=price.localScale
+                        paint(go,U.Color(.08,.19,.20,1),true)
+                        local label,area=node(rect,"Text",0,0,0,0)
+                        area.anchorMin=U.Vector2.zero;area.anchorMax=U.Vector2.one
+                        local text=label:AddComponent(typeof(U.UI.Text))
+                        local sample=item:GetComponentInChildren(typeof(U.UI.Text),true)
+                        text.font=sample and sample.font or U.Resources.GetBuiltinResource(typeof(U.Font),"Arial.ttf")
+                        text.fontSize=42;text.color=U.Color(.57,1,.86,1)
+                        text.alignment=U.TextAnchor.MiddleCenter;text.raycastTarget=false
+                        text.text="已生效"
+                        tag=rect
+                    end
+                    tag.gameObject:SetActive(true)
+                    price.gameObject:SetActive(false)
+                elseif alive(tag) then
+                    tag.gameObject:SetActive(false)
+                    price.gameObject:SetActive(true)
+                end
+            end
+        end
+    end
+    hook(CS.MissionSkipController,"Init",function(self,...)
+        local result=self:Init(...)
+        local ok,why=pcall(showAid,self)
+        if not ok then report("aid display",why) end
+        return result
+    end)
     local function settings(self)
         local back=self.btnReturn
         if not alive(back) then back=self end

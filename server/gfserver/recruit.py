@@ -375,9 +375,13 @@ def draw(state, body, rng=random, now=None):
     # The native introductory EMP offer uses the event flag in the permanent
     # training pool. Other free event commissions remain unavailable offline.
     trial = event in ("1", "true")
-    if trial and (not aid or gid != TRAINING_POOL or param != AID_TRIAL_DRAWS
-                  or state.get(AID_TRIAL_USED)):
-        return None
+    if trial:
+        # CN 30810 shows four EMP trial missiles but submits the selector
+        # maximum (10) on confirm. Both encodings mean one four-shot offer.
+        if (not aid or gid != TRAINING_POOL or state.get(AID_TRIAL_USED)
+                or param not in (AID_TRIAL_DRAWS, 10)):
+            return None
+        param = AID_TRIAL_DRAWS
     if aid and not trial and not any(str(x["item_id"]) == AID and int(x["number"]) >= param
                        for x in state.get("item_with_user_info", [])):
         return None
