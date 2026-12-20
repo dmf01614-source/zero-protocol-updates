@@ -246,6 +246,8 @@ def _index_reply(req, store, acct):
     state = _personalize(store.load_player(req.uid, config.PLAYER_TEMPLATE), acct)
     _slot_lists(state)
     missions.reconcile_story_entries(state)
+    squads.reconcile_unlocks(state)
+    account.reconcile_facility_positions(state)
     if not state.get("_mission"):
         # a map left open on the live server (an account file's mission_act_info / spot_act_info):
         # this server never ran it, so every call on it fails (a Gray Zone battleFinish: error:1).
@@ -576,6 +578,7 @@ def _register_build_handler(name, action):
 
 
 _SQUAD_TRAINING = {
+    "Squad/addSquadProgress": squads.add_unlock_progress, "Squad/addSquad": squads.claim_unlocked_squad,
     "Chip/strengthen": squads.chip_strengthen, "Chip/strengthenMax": squads.chip_strengthen_max,
     "Chip/addChip": squads.unlock_chips,
     "Squad/train": squads.train, "Squad/upSkill": upgrades.squad_up_skill,
@@ -1068,8 +1071,7 @@ for _name, _fn in {
     "Squad/addUpStartProgress": squads.add_rank_progress, "Squad/startUpStart": squads.start_promotion,
     "Squad/finishUpStart": squads.finish_promotion, "Squad/speedUpStar": squads.finish_promotion,
     "Squad/cancelUpStart": squads.cancel_promotion, "Squad/upSquadStar": squads.up_star,
-    "Squad/researchUp": squads.research, "Squad/addSquadProgress": squads.add_unlock_progress,
-    "Squad/addSquad": squads.add_squad,
+    "Squad/researchUp": squads.research,
     "Dorm/list": account.dorm_list,
     "Daily/index": gray_zone.index, "Daily/startPlan": gray_zone.start_plan,
     "Daily/finishPlan": gray_zone.finish_plan, "Daily/resetMap": gray_zone.reset_map,

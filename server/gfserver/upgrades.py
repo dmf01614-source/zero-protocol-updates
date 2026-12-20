@@ -132,6 +132,7 @@ def mindupdate(state, body):
 # --- calibration
 
 CALIBRATION_VOUCHER = "44"
+EQUIP_FULL_CALIBRATION_PERCENT = 80
 
 
 def _equip_calibration_cost(adjust_count):
@@ -202,7 +203,12 @@ def equip_adjust(state, body, rng=random):
     except (KeyError, TypeError, ValueError):
         return None
 
-    roll = {key: rng.randint(0, 10000) for key in keys}
+    # One chance per item, independent of its number of stats. Reserve the
+    # maximum for a successful roll so even single-stat gear has the exact rate.
+    if rng.randint(1, 100) <= EQUIP_FULL_CALIBRATION_PERCENT:
+        roll = dict.fromkeys(keys, 10000)
+    else:
+        roll = {key: rng.randint(0, 9999) for key in keys}
     _pay_calibration(state, stock, costs)
     # The native page keeps the roll on exit without sending a confirm request.
     # Its “restore” button is optional and does not refund the paid attempt.

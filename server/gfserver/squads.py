@@ -13,7 +13,7 @@ Reply formats (from the client's handlers):
   Squad/upSquadStar {"squad_with_user_id"} -> [{"item_id", "cost"}]
   Squad/researchUp {"squad_with_user_id", "data_num", "piece_num"} -> {"current_adv_progress",
                                  "advanced_level"} (RequestSquadAddIteration)
-  Squad/addSquadProgress {"squad_id", "piece_num", "data_num"} -> {"current_progress"}
+  Squad/addSquadProgress {"squad_id", "piece_num", "data_num"} -> {"current_progress", "squad_info" when full}
   Squad/addSquad {"squad_id"} -> {"cost_item_info": [{"item_id", "cost"}], "squad_info": {...}}
 Training reads report experience, battery costs and skill prices from the CN tables.
 Unlock, promotion and iteration progress use the configured value of a
@@ -237,20 +237,96 @@ def research(state, body):
 
 # --- unlocking a new HOC
 
-def add_unlock_progress(state, body):
-    body = body or {}
-    sid = int(body.get("squad_id") or 0)
+def _unlock_model(sid):
+    # CN 30810 also lists mission-only allies in the 1000 range.
     row = squad_rows().get(sid)
-    if row is None:
+    if row and 0 < sid < 1000 and int(row.get("is_show") or 0) == 1:
+        return row
+
+
+def _owned_squad(state, sid):
+    squads = state.get("squad_with_user_info") or {}
+    have = squads.values() if isinstance(squads, dict) else squads
+    return next((q for q in have if str(q.get("squad_id")) == str(sid)), None)
+
+
+def _unlock_record(state, sid):
+    return next((r for r in state.get("squad_unlock_with_user_info") or []
+                 if isinstance(r, dict) and str(r.get("squad_id")) == str(sid)), None)
+
+
+def reconcile_unlocks(state):
+    """Recover paid-up squads left locked by the old progress-only response."""
+    uid = str(state["user_info"].get("user_id") or "")
+    for record in state.get("squad_unlock_with_user_info") or []:
+        sid = training_number(record, "squad_id")
+        if training_number(record, "current_progress") != UNLOCK_PROGRESS:
+            continue
+        if str(record.get("user_id") or uid) != uid or not _unlock_model(sid):
+            continue
+        if _owned_squad(state, sid) is None:
+            add_squad(state, {"squad_id": sid})
+
+
+def claim_unlocked_squad(state, body):
+    # Legacy two-request clients may still ask for the same record explicitly.
+    sid = training_number(body, "squad_id")
+    record = _unlock_record(state, sid)
+    uid = str(state["user_info"].get("user_id") or "")
+    if not _unlock_model(sid) or training_number(record, "current_progress") != UNLOCK_PROGRESS:
         return None
-    rows = state.setdefault("squad_unlock_with_user_info", [])
-    mine = next((r for r in rows if str(r["squad_id"]) == str(sid)), None)
-    if mine is None:
-        mine = {"user_id": str(state["user_info"].get("user_id", "")), "squad_id": str(sid), "current_progress": "0"}
-        rows.append(mine)
-    points = _progress_payment(state, row, body)
-    mine["current_progress"] = str(min(UNLOCK_PROGRESS, int(mine["current_progress"]) + points))
-    return {"current_progress": int(mine["current_progress"])}
+    if str(record.get("user_id") or uid) != uid:
+        return None
+    owned = _owned_squad(state, sid)
+    if owned is not None:
+        return {"cost_item_info": [], "squad_info": dict(owned)}
+    return add_squad(state, body)
+
+
+def add_unlock_progress(state, body):
+    sid = training_number(body, "squad_id")
+    row = _unlock_model(sid)
+    if not row or _owned_squad(state, sid) is not None:
+        return None
+    mine = _unlock_record(state, sid)
+    current = training_number(mine, "current_progress")
+    if mine and str(mine.get("current_progress")) != str(current):
+        return None
+    uid = str(state["user_info"].get("user_id") or "")
+    if not 0 <= current <= UNLOCK_PROGRESS or (mine and str(mine.get("user_id") or uid) != uid):
+        return None
+    if current < UNLOCK_PROGRESS:
+        pieces = training_number(body, "piece_num")
+        samples = training_number(body, "data_num")
+        if pieces < 0 or samples < 0 or not (pieces or samples):
+            return None
+        value = int(_config()["squad_piece_to_data"])
+        remaining = UNLOCK_PROGRESS - current
+        if value <= 0:
+            return None
+        pieces = min(pieces, (remaining + value - 1) // value)
+        samples = min(samples, max(0, remaining - pieces * value))
+        # Validate both materials before charging either. Never spend again at 500.
+        for key, cost in ((row["piece_item_id"], pieces), (DATA_CELL, samples)):
+            if not cost:
+                continue
+            stock = next((i for i in state.get("item_with_user_info") or []
+                          if str(i.get("item_id")) == str(key)), None)
+            if training_number(stock, "number") < cost:
+                return None
+        points = _progress_payment(state, row, {"piece_num": pieces, "data_num": samples})
+        current = min(UNLOCK_PROGRESS, current + points)
+        if mine is None:
+            mine = {"user_id": uid, "squad_id": str(sid)}
+            state.setdefault("squad_unlock_with_user_info", []).append(mine)
+        mine["current_progress"] = str(current)
+    reply = {"current_progress": current}
+    if current == UNLOCK_PROGRESS:
+        # The native client consumes the squad in this response. It will not
+        # submit a separate addSquad request when no materials remain to select.
+        added = add_squad(state, {"squad_id": sid})
+        reply["squad_info"] = dict(added["squad_info"])
+    return reply
 
 
 def add_squad(state, body):

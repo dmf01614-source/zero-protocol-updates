@@ -16,7 +16,7 @@ Reply formats (from the client's handlers):
   Sangvis/gashaRecover {"common_only"} -> {"item_info": [...], "event_info": [], "daily_free",
                       "author_free"}                RequestRecoverGasha
   Sangvis/gashaRefresh {"gasha_id", "refresh_type": 0} -> the row: new targets on show
-  Sangvis/gashaReset {"gasha_id"} -> {"gasha_id"}: the pool refilled
+  Sangvis/gashaReset {"gasha_id"} -> the refilled row, including all counts and the new targets
 gasha_area is the three targets on show, "reward,reward,reward" (repeats allowed), picked by what is left in the
 pool. The player may pick them again (gashaRefresh, "Search Again") once refresh_rate seconds (72 hours) have passed
 since last_refresh_time; SangvisCaptureController$$Count counts down from last_refresh_time + refresh_rate and
@@ -462,4 +462,6 @@ def refill(state, body, now=None):
                 "draw_type_count": f"0,{AID_TRIAL_DRAWS}" if gid == TRAINING_POOL and state.get(AID_TRIAL_USED)
                 else "0,0", "last_refresh_time": str(now)})
     _show(row)
-    return {"gasha_id": gid}
+    # CN 30810 rebuilds the current box from the reset reply immediately.
+    # An ID alone leaves every target at zero until the next gasha index.
+    return dict(row, gasha_id=gid)

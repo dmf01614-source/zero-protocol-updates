@@ -1565,8 +1565,35 @@ def get_build_coin(state, body, now=None):
 # upgrade_time, upgrade_condition, parameter_1..3). Outhouse/establish_upgrade {"establish_id"} ("1")
 # starts the upgrade to the same type's next level, paying upgrade_coin batteries;
 # Outhouse/establish_upgrade_finish {"establish_id", "is_quick"} -> {"cost_gem"} applies it.
-LEVEL_FIELDS = ("establish_id", "establish_lv", "furniture_id", "update_furniture_id", "upgrade_coin", "upgrade_time",
+LEVEL_FIELDS = ("establish_id", "establish_lv", "furniture_id", "update_furniture_id", "furniture_postion",
+                "upgrade_coin", "upgrade_time",
                 "upgrade_condition", "parameter_1", "parameter_2", "parameter_3")
+
+
+def reconcile_facility_positions(state):
+    """Older saves kept the previous placement even when the furniture changed size."""
+    from . import stc
+    rooms = state.get("outhouse_establish_info") or []
+    if not rooms:
+        return
+    levels = stc.catch("furniture_establish_info")
+    by_id = {r["establish_id"]: r for r in levels}
+    for row in rooms:
+        current = by_id.get(str(row.get("establish_id")))
+        if not current or current["establish_type"] in ("0", "-1"):
+            continue
+        if any(str(row.get(k)) != current[k] for k in ("establish_type", "room_id", "establish_lv")):
+            continue
+        # The field is spelled "postion" in both the save and the client table.
+        pos = row.get("furniture_postion")
+        target = current["furniture_postion"]
+        if pos == target:
+            continue
+        # Leave custom layouts alone. Repair only a known earlier default for this device.
+        if any(r["establish_type"] == current["establish_type"] and r["room_id"] == current["room_id"]
+               and int(r["establish_lv"]) < int(current["establish_lv"]) and r["furniture_postion"] == pos
+               for r in levels):
+            row["furniture_postion"] = target
 
 
 def _facility_int(value):

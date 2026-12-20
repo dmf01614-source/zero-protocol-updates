@@ -467,7 +467,7 @@ def on_call(state, function, body, reply):
         num = _n(b, "num")
         record(state, "gift", num)
         record(state, "open_gift", num)
-        if function == "Dorm/giftToGun" and str(b.get("item_id")) == "200001":
+        if function == "Dorm/giftToGun" and "gun_with_user_id" in b and str(b.get("item_id")) == "200001":
             record(state, "gun_getexp", num)
         if str(b.get("item_id")) == "200001":
             record(state, "consume_fight_report", num)
