@@ -563,7 +563,7 @@ def gun_finish_all_develop(req: Request) -> Response:
 
 @handler("Gun/retireGun")
 def gun_retire(req: Request) -> Response:
-    return _json_or_plain(req, _with_state(req, lambda s: factory.retire(s, req.body)))
+    return _json_or_plain(req, _with_state(req, lambda s: factory.retire(s, req.body), require_reply=True))
 
 
 @handler("Gun/developMultiGun")
@@ -617,7 +617,7 @@ for _route in _SQUAD_TRAINING:
     handler(_route)(_squad_training)
 
 
-def _remember_receipt(req, key, action):
+def _remember_receipt(req, key, action, *, signature=None):
     request_id = str(req.form.get("req_id") or "")
     track = 0 < len(request_id) <= 32 and request_id.isascii() and request_id.isdecimal()
     cached = None
@@ -627,11 +627,16 @@ def _remember_receipt(req, key, action):
         receipts = state.get(key) or {}
         if track and request_id in receipts:
             # Leave _change_state before daily, career and carnival hooks.
-            cached = receipts[request_id]
+            prior = receipts[request_id]
+            if signature is None:
+                cached = prior
+            elif prior.get("signature") == signature:
+                cached = prior["reply"]
             return None
         result = action(state, req.body)
         if result is not None and track:
-            receipts[request_id] = result
+            # Keep the native result intact for the quest and achievement hooks.
+            receipts[request_id] = result if signature is None else {"signature": signature, "reply": result}
             state[key] = receipts
         return result
 
@@ -801,14 +806,28 @@ def dorm_decompose(req: Request) -> Response:
 def _state_handler(name, fn):
     """Register a handler that applies fn(state, body) to the save; fn returns the reply
     ("1"/dict/list) or None for an invalid request (sent as error:1)."""
-    checked = fn in (missions.reinforce_team, missions.supply_team, inventory.retire_fairy, inventory.combine_gun)
+    checked = fn in (missions.reinforce_team, missions.supply_team)
     def h(req: Request) -> Response:
         return _json_or_plain(req, _with_state(req, lambda s: fn(s, req.body), require_reply=checked))
     HANDLERS[name] = h
 
 
-_state_handler("Fairy/retireFairy", inventory.retire_fairy)
-_state_handler("Gun/combineGun", inventory.combine_gun)
+@handler("Fairy/retireFairy")
+def fairy_retire(req: Request) -> Response:
+    def retire(state):
+        ids = req.body.get("fairies") if isinstance(req.body, dict) else None
+        if not workshop.can_retire(state, "fairy", ids):
+            return None
+        return inventory.retire_fairy(state, req.body)
+
+    return _json_or_plain(req, _with_state(req, retire, require_reply=True))
+
+
+@handler("Gun/combineGun")
+def combine_gun(req: Request) -> Response:
+    return _order(req, workshop.combine_gun)
+
+
 _state_handler("Operation/finishOperation", missions.finish_operation)
 def _automission(name, fn):
     @handler("Automission/" + name)
@@ -885,8 +904,17 @@ def skill_order(req: Request) -> Response:
     def settle(state, body):
         if not inventory.valid_skill_order(body, kind, action):
             return None
+        owner = kind + "_with_user_id"
         if action == "skillUpgrade":
+            if kind == "fairy" and str(body.get("skill", 1)) not in ("0", "1"):
+                return None
+            if not workshop.owned_instances(state, kind, [body[owner]]):
+                return None
             return _SKILL_START[family](state, body)
+        matching = [row for row in state.get("upgrade_act_info") or []
+                    if str(row.get("upgrade_slot")) == str(body["upgrade_slot"])]
+        if len(matching) != 1 or not workshop.owned_instances(state, kind, [matching[0].get(owner)]):
+            return None
         quick = action == "quickUpgrade" or (family == "Sangvis" and int(body.get("if_quick", 0)) == 1)
         return inventory.finish_upgrade(state, body, kind=kind, quick=quick)
 
@@ -947,6 +975,62 @@ def repair_order(req: Request) -> Response:
     return _settled_request(req, settle, "_repair_" + req.function.replace("/", "_"))
 
 
+def _start_trial(state, body):
+    # Trial.start debits bp only. Use the shared simulation wallet, including
+    # purchased energy and the GM toggle, after validating admission.
+    info = state["user_info"]
+    cost = trial._stamina_cost()
+    balances = int(info.get("bp") or 0) + int(info.get("bp_pay") or 0)
+    if not missions.tactics.value("free_sim_energy") and balances < cost:
+        return None
+    raw = str(body.get("start_trial_id") or 1)
+    if not raw.isascii() or not raw.isdecimal() or len(raw) > 10 or int(raw) not in trial.waves():
+        return None
+    # Let the native handler initialize all wave fields against a separate wallet.
+    candidate = dict(state, user_info=dict(info))
+    result = trial.start(candidate, body)
+    if result is not None:
+        state["trial_exercise_info"] = candidate["trial_exercise_info"]
+        missions._spend_bp(info, cost)
+    return result
+
+
+_ONCE = {
+    account.mall_buy, account.mall_buy_many, account.quick_buy_resource, account.gem_to_max,
+    account.explore_start, workshop.feed_gun, upgrades.fairy_mod_exp, upgrades.sangvis_resolution,
+    upgrades.sangvis_develop_chip, upgrades.sangvis_finish_chip,
+    account.cafe_unlock, account.exchange_energy, account.sangvis_mall_buy,
+    workshop.core_recover_gun, workshop.core_recover_equip,
+    upgrades.unlock_memoir, upgrades.unlock_tech_node, upgrades.sangvis_advance,
+    squads.train_finish, squads.train_give_up, squads.up_star, squads.finish_promotion, squads.speed_up_star,
+    bingo.random_num, chess.gasha_draw, formation.exchange_team, account.spare_exchange,
+    upgrades.sangvis_transfer, account.use_dye, _start_trial, trial.end_battle, trial.abort,
+}
+
+
+def _order(req, fn):
+    """Preserve each response format and settle retries before any quest or inventory mutation."""
+    if req.body is not None and not isinstance(req.body, dict):
+        return _json_or_plain(req, None)
+    rid = str(req.form.get("req_id") or "")
+    if rid and not (rid.isascii() and rid.isdecimal() and len(rid) <= 32):
+        return _json_or_plain(req, None)
+    signature = _battle_input(req)
+    key = "_order_" + req.function.replace("/", "_")
+    rejected = None
+
+    def settle(state, body):
+        nonlocal rejected
+        result = fn(state, body or {})
+        if isinstance(result, dict) and result.get("status") == 0:
+            rejected = result
+            return None
+        return result
+
+    reply, _ = _remember_receipt(req, key, settle, signature=signature)
+    return _json_or_plain(req, rejected if reply is None else reply)
+
+
 def _new_handler(name, fn, plain=False):
     # These operations return None on a rejected request, never as a successful
     # no-response command. Suppress both the legacy success fallback and writes.
@@ -956,14 +1040,18 @@ def _new_handler(name, fn, plain=False):
                      formation.set_position, formation.team_guns, formation.exchange_team, formation.sangvis_set_position,
                      formation.save_equip_preset, formation.save_gun_preset,
                      formation.save_vehicle_preset, formation.vehicle_team_up,
-                     upgrades.gun_skin, workshop.retire_sangvis, upgrades.sangvis_resolution,
-                     upgrades.fairy_mod_exp, inventory.eat_gun,
+                     upgrades.gun_skin, workshop.retire_sangvis, workshop.retire_equip,
                      account.change_dressed, account.save_preset, account.use_preset,
                      account.save_sangvis_preset, account.set_dorm_vehicle, upgrades.sangvis_equip_chip,
                      formation.team_sangvis, missions.coin_team, missions.unlock_mission, factory.set_wish_gun,
                      breakout.start, breakout.team, breakout.organize, breakout.shopping, breakout.battle_win,
                      breakout.abort, events.open_red)
     def h(req: Request) -> Response:
+        # Preserve the existing period-specific receipts for rabbit draws.
+        ordinary_draw = (fn is events.open_red and isinstance(req.body, dict)
+                         and str(req.body.get("id")) != str(events.RABBIT_EVENT_ID))
+        if fn in _ONCE or name in ("Dorm/receive_favor", "Dorm/receiveSangvisFavor") or ordinary_draw:
+            return _order(req, fn)
         reply = _with_state(req, lambda s: fn(s, req.body), require_reply=checked)
         n = _NEW_SEEN[name] = _NEW_SEEN.get(name, 0) + 1
         if n <= 5 or reply is None:
@@ -1069,7 +1157,7 @@ for _name, _fn in {
     "Equip/produceRecover": workshop.produce_recover, "Equip/spProduceRecover": workshop.sp_produce_recover,
     "Squad/trainFinish": squads.train_finish, "Squad/trainGiveUp": squads.train_give_up,
     "Squad/addUpStartProgress": squads.add_rank_progress, "Squad/startUpStart": squads.start_promotion,
-    "Squad/finishUpStart": squads.finish_promotion, "Squad/speedUpStar": squads.finish_promotion,
+    "Squad/finishUpStart": squads.finish_promotion, "Squad/speedUpStar": squads.speed_up_star,
     "Squad/cancelUpStart": squads.cancel_promotion, "Squad/upSquadStar": squads.up_star,
     "Squad/researchUp": squads.research,
     "Dorm/list": account.dorm_list,
@@ -1139,7 +1227,7 @@ for _name, _fn in {
     # RequestDailyExMissionMop -> GameData$$AnalysisMissionResultReward (lists optional)
     "Mission/simu": lambda s, b: {"reward_gun": [], "reward_equip": [], "reward_prize": [], "reward_item": []},
     # Defense Drill (trial.py)
-    "Mission/startTrial": trial.start, "Mission/startTrialExercise": trial.start_battle,
+    "Mission/startTrial": _start_trial, "Mission/startTrialExercise": trial.start_battle,
     "Mission/endTrialExercise": trial.end_battle, "Mission/abortTrial": trial.abort,
     "Index/home": account.home, "Mall/quickBuyResource": account.quick_buy_resource,
     "Vehicle/preset": formation.save_vehicle_preset, "Targettrain/endBattle": account.target_end_battle,
@@ -1168,7 +1256,7 @@ for _name, _fn in {
     "Chess/index": chess.index, "Chess/getTeamList": chess.team_list, "Chess/setTeam": chess.set_team,
     "Chess/getUserInfo": chess.user_info, "Chess/gashaDraw": chess.gasha_draw, "Chess/exchangeReward": chess.gasha_exchange,
     "Chess/log": chess.log_list, "Chess/getLogInfo": chess.log_detail,
-    "Gun/eatGun": inventory.eat_gun, "Gun/eatGunIndex": inventory.eat_gun_index,
+    "Gun/eatGun": workshop.feed_gun, "Gun/eatGunIndex": inventory.eat_gun_index,
     "Vehicle/taskInfo": upgrades.vehicle_task_info, "Vehicle/teamUp": formation.vehicle_team_up,
     "Mission/drawEvent": events.draw_list,
     # online-only: the client reads these keys, and there is nothing behind them offline
@@ -1293,7 +1381,7 @@ def gift_box(req):
     if not key.isascii() or not key.isdecimal() or len(key) > 10:
         return _json_or_plain(req, None)
     if int(key) not in workshop.daily_boxes():
-        return _json_or_plain(req, _with_state(req, lambda s: workshop.open_gift_box(s, body)))
+        return _order(req, workshop.open_gift_box)
     rid = str(req.form.get("req_id") or "")
     if not (rid.isascii() and rid.isdecimal() and len(rid) <= 32):
         return _json_or_plain(req, None)
@@ -1307,7 +1395,7 @@ def gift_box(req):
             state.setdefault("_daily_selections", {})[rid] = dict(body=body, package=package)
         return package
 
-    return _json_or_plain(req, _with_state(req, select))
+    return _json_or_plain(req, _with_state(req, select, require_reply=True))
 
 
 @handler("Index/attendance")

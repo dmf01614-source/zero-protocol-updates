@@ -189,9 +189,14 @@ def start_promotion(state, body):
     return {"rank_end_time": int(q["rank_end_time"])}
 
 
-def finish_promotion(state, body):
+def speed_up_star(state, body):
+    return finish_promotion(state, body, quick=True)
+
+
+def finish_promotion(state, body, *, quick=False):
     q = _squad(state, (body or {}).get("squad_with_user_id") or 0)
-    if q is None or _next_rank(q) is None:
+    end = int((q or {}).get("rank_end_time") or 0)
+    if end <= 0 or (not quick and end > int(time.time())) or _next_rank(q) is None:
         return None
     q["rank"] = str(int(q.get("rank") or 1) + 1)
     q["current_rank_progress"], q["rank_end_time"] = "0", "0"
@@ -209,7 +214,7 @@ def cancel_promotion(state, body):
 def up_star(state, body):
     """Squad/upSquadStar: raise a star directly; reply the items spent (none tracked here)."""
     q = _squad(state, (body or {}).get("squad_with_user_id") or 0)
-    if q is None or _next_rank(q) is None:
+    if q is None or _next_rank(q) is None or int(q.get("rank_end_time") or 0):
         return None
     q["rank"] = str(int(q.get("rank") or 1) + 1)
     return []

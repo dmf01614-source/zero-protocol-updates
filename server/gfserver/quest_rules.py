@@ -424,7 +424,7 @@ def after(s,fn,b,reply):
     elif fn=='Dorm/giftToSangvis' and num(b.get('item_id'))==400001:
         earned(s,'sangvis_getexp',num(b.get('num')) or 1)
     elif fn=='Sangvis/retireSangvis':earned(s,'sangvis_disassemble',max(1,len(b.get('sangvises') or [])))
-    elif fn=='Fairy/retireFairy':earned(s,'retire_fairy',max(1,len(b.get('fairys') or [])))
+    elif fn=='Fairy/retireFairy':earned(s,'retire_fairy',len(b.get('fairies') or []))
     elif fn in ('Dorm/receive_favor','Dorm/receiveSangvisFavor'):earned(s,'collect_gunlove')
     elif fn=='Dorm/gasha_draw':earned(s,'procurement')
     elif fn=='Equip/eatEquip':earned(s,'eat_equip')

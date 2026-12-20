@@ -1051,8 +1051,97 @@ def _quality_need(fairy_id):
     return {int(a): int(b) for a, b in (x.split(":") for x in raw.split(",") if ":" in x)}
 
 
+def owned_instances(state, kind, ids):
+    """Reject ambiguous instances and explicit foreign owners, including in old list saves."""
+    if not ids:
+        return None
+    wanted = {str(i) for i in ids}
+    if len(wanted) != len(ids) or any(not i.isascii() or not i.isdecimal() or i.startswith("0") for i in wanted):
+        return None
+    owner = str(state["user_info"]["user_id"])
+    collection = state.get(kind + "_with_user_info") or []
+    selected = {}
+    for row in _values(collection):
+        iid = str(row.get("id"))
+        if iid not in wanted:
+            continue
+        if iid in selected or str(row.get("user_id", owner)) != owner:
+            return None
+        if isinstance(collection, dict) and collection.get(iid) is not row:
+            return None
+        selected[iid] = row
+    return selected if selected.keys() == wanted else None
+
+
+def can_retire(state, kind, ids):
+    if not isinstance(ids, list):
+        return False
+    rows = owned_instances(state, kind, ids)
+    if not rows or any(str(row.get(key) or 0) != "0" for row in rows.values()
+                       for key in ("is_locked", "if_locked", "team_id", "gun_with_user_id")):
+        return False
+    if kind == "sangvis":
+        for team in _values(state.get("sangvis_team_with_user_info") or []):
+            if any(str(slot.get("sangvis_with_user_id")) in rows for slot in _values(team.get("info") or []) if slot):
+                return False
+    if kind == "equip":
+        if any(str(g.get("equip" + str(i))) in rows for g in state.get("gun_with_user_info") or [] for i in range(1, 5)):
+            return False
+        if any(str(f.get("equip_id")) in rows for f in _values(state.get("fairy_with_user_info") or [])):
+            return False
+    return True
+
+
+def valid_materials(state, kind, target, ids):
+    if not isinstance(ids, list) or str(target) in map(str, ids):
+        return False
+    if not owned_instances(state, kind, [target]):
+        return False
+    return not ids or (can_retire(state, kind, ids) and not training_material(state, kind, ids))
+
+
+def combine_gun(state, body):
+    from . import inventory
+    target = body.get("gun_with_user_id")
+    food = body.get("combine", [])
+    if not valid_materials(state, "gun", target, food):
+        return None
+    units = state["gun_with_user_info"]
+    gun = _find(units, target)
+    if int(gun.get("number") or 1) >= 5:
+        return None
+    if food:
+        # A neural upgrade changes the model id but not the original doll.
+        def base_model(unit):
+            mid = int(unit["gun_id"])
+            return mid - 20000 if int(unit.get("if_modification") or 0) and mid - 20000 in guns() else mid
+        if any(base_model(_find(units, i)) != base_model(gun) for i in food):
+            return None
+    else:
+        rank = int(guns().get(int(gun["gun_id"]), {}).get("rank") or 5)
+        if int(state["user_info"].get("core") or 0) < inventory._link_core_cost().get(rank, 15):
+            return None
+    return inventory.combine_gun(state, body)
+
+
+def feed_gun(state, body):
+    from . import inventory
+    target = body.get("gun_with_user_id")
+    food = body.get("food", [])
+    qty = _gift_number(body.get("item9_num", 0), allow_zero=True)
+    if qty is None or not (food or qty) or not valid_materials(state, "gun", target, food):
+        return None
+    if qty and qty > next((int(i["number"]) for i in state.get("item_with_user_info") or []
+                           if str(i.get("item_id")) == "9"), 0):
+        return None
+    return inventory.eat_gun(state, body)
+
+
 def retire_equip(state, body):
-    ids = {str(i) for i in (body or {}).get("equips") or []}
+    raw = body.get("equips") if isinstance(body, dict) else None
+    if not can_retire(state, "equip", raw):
+        return None
+    ids = {str(i) for i in raw}
     eqs = state.get("equip_with_user_info") or {}
     for e in [_find(eqs, i) for i in ids]:
         row = equips().get(int(e["equip_id"]), {}) if e else {}
@@ -1063,11 +1152,11 @@ def retire_equip(state, body):
 
 
 def retire_sangvis(state, body):
-    if training_material(state, "sangvis", (body or {}).get("sangvises") or []):
+    ids = body.get("sangvises") if isinstance(body, dict) else None
+    if not can_retire(state, "sangvis", ids) or training_material(state, "sangvis", ids):
         return None
     # the Coalition cores refunded (SangvisGun basic type data) are added client-side only
-    state["sangvis_with_user_info"] = _remove_keyed(state.get("sangvis_with_user_info") or [],
-                                                    (body or {}).get("sangvises") or [])
+    state["sangvis_with_user_info"] = _remove_keyed(state["sangvis_with_user_info"], ids)
     return "1"
 
 
@@ -1079,8 +1168,20 @@ def fairy_skill_upgrade(state, body):
         return None
     model = fairies().get(int(f["fairy_id"]), {})
     mod_skill = model.get("skill_id_mod") if int(f.get("mod") or 0) else None
-    group = int(mod_skill or model.get("skill_id") or 0)
-    table = "battle_skill_config" if (group, 1) in _training_rows("battle_skill_config") else "mission_skill_config"
+    # The CN fairy table marks mission skills with a single leading '*'.
+    # Use the marker even if the two tables contain overlapping group IDs.
+    raw = str(mod_skill or model.get("skill_id") or "")
+    mission = raw.startswith("*")
+    number = raw[1:] if mission else raw
+    if not number.isascii() or not number.isdecimal() or len(number) > 18:
+        return None
+    group = int(number)
+    table = "mission_skill_config" if mission else "battle_skill_config"
+    if not mission and (group, 1) not in _training_rows(table):
+        # Preserve unprefixed mission IDs from older data.
+        table = "mission_skill_config"
+    if not group or (group, 1) not in _training_rows(table):
+        return None
     return start_skill_training(state, body, "fairy", f, 1, "skill_lv", group, table)
 
 
@@ -1338,10 +1439,13 @@ def core_recover_gun(state, body):
     the index for cores (game_config gun_recover_core, by rank)."""
     from . import factory
     from .inventory import _link_core_cost
-    gid = int((body or {}).get("gun_id") or 0)
+    gid = _gift_number((body or {}).get("gun_id"))
     if gid not in guns():
         return None
-    _add(state["user_info"], "core", -_link_core_cost().get(int(guns()[gid].get("rank") or 5), 15))
+    cost = _link_core_cost().get(int(guns()[gid].get("rank") or 5), 15)
+    if int(state["user_info"].get("core") or 0) < cost:
+        return None
+    _add(state["user_info"], "core", -cost)
     rec = factory.new_gun_record(state, gid, state["user_info"].get("user_id", ""))
     return {"gun_with_user_id": rec["id"]}
 
@@ -1349,7 +1453,7 @@ def core_recover_gun(state, body):
 def core_recover_equip(state, body, rng=random):
     """Equip/coreRecoverEquip {"equip_id"} -> {"id"} (RequestRecoverEquip): the client pays the cost
     (game_config equip_recover_supplies) itself."""
-    eid = int((body or {}).get("equip_id") or 0)
+    eid = _gift_number((body or {}).get("equip_id"))
     if eid not in equips():
         return None
     return {"id": new_equip(state, eid, rng)["id"]}
@@ -1454,8 +1558,8 @@ def open_gift_box(state, body, rng=random):
     allowed = daily_boxes().get(int(box["item_id"]))
     if allowed is not None:
         return _select_daily(state, body, have, allowed)
-    num = max(1, int(body.get("open_num") or 1))
-    if int(have["number"]) < num:
+    num = _gift_number(body.get("open_num", 1))
+    if not num or int(have["number"]) < num:
         return None
     fields = quests.LISTS + ("gun_id",)
     if int(box.get("drop_package_id") or 0) and not int(box.get("prize_id") or 0):
@@ -1465,32 +1569,149 @@ def open_gift_box(state, body, rng=random):
             return None
         weights = [_draw_weight(o) for o in options]
         rows = [quests.prizes().get(rng.choices(options, weights=weights)[0], {}) for _ in range(num)]
+        package = _box_grant(state, [quests._reward(r) for r in rows], rng)
+        if not package:
+            return None
         have["number"] = str(int(have["number"]) - num)
-        return quests.quiet_records(state, quests.grant(state, quests._merge([quests._reward(r) for r in rows])))
+        return package
     one = quests._reward(quests.prizes().get(int(box["prize_id"] or 0), {}))
-    # a pick box lists bare ids ("16,20,32"); a fixed one lists id-amount pairs
-    if any("," in str(v) and "-" not in str(v) for k, v in one.items() if k in fields) or int(box.get("type") or 0) in (1, 4):
-        chosen = _picks(body.get("select_list"), fields) or {k: str(body[k]) for k in fields if body.get(k)}
+    if int(box.get("type") or 0) in (1, 4):
+        chosen = _box_choice(box, body, one, num, fields)
         if not chosen:
             return None
-        pkg = chosen
+        entries = [chosen]
     else:
-        pkg = quests._merge([one] * num)
+        entries = [one] * num
+    package = _box_grant(state, entries, rng)
+    if not package:
+        return None
     have["number"] = str(int(have["number"]) - num)
-    return quests.quiet_records(state, quests.grant(state, pkg))
+    return package
 
 
-def _picks(select, fields):
-    """select_list {"equip_ids": {"16": 1}, "gun_id": 5} -> {"equip_ids": "16-1", "gun_id": "5"}."""
-    out = {}
-    for k, v in (select.items() if isinstance(select, dict) else ()):
-        if k not in fields:
-            continue
-        if isinstance(v, dict):
-            out[k] = ",".join(f"{i}-{int(n)}" for i, n in v.items() if int(n) > 0)
-        elif str(v) not in ("", "0"):
-            out[k] = str(v)
-    return {k: v for k, v in out.items() if v}
+def _box_choice(box, body, offer, count, fields):
+    """Expand only prize-table options, including legacy top-level selections."""
+    top = {k: body[k] for k in fields if k in body}
+    selected = body.get("select_list", top)
+    if not isinstance(selected, dict) or not selected or (top and "select_list" in body):
+        return None
+    remaining = count * (int(box.get("multi_num") or 0) or 1)
+    result = {}
+    for field, value in selected.items():
+        if field not in fields or field not in offer:
+            return None
+        allowed = {}
+        for token in str(offer[field]).replace(";", ",").split(","):
+            key, _, amount = token.strip().partition("-")
+            allowed[key] = int(amount or 1)
+        if isinstance(value, dict):
+            parts = value.items()
+        elif type(value) in (str, int):
+            parts = []
+            for token in str(value).replace(";", ",").split(","):
+                key, sep, amount = token.strip().partition("-")
+                parts.append((key, amount if sep else 1))
+        else:
+            return None
+        chosen = []
+        for key, raw in parts:
+            key = str(key)
+            n = _gift_number(raw)
+            if key not in allowed or not n or not _gift_number(key):
+                return None
+            unit = allowed[key]
+            # Some old clients send the bundle quantity rather than a count.
+            if unit > 1 and n == unit and remaining < unit:
+                n = 1
+            remaining -= n
+            if remaining < 0:
+                return None
+            if field == "vehicle_component":
+                chosen.extend([key] * n)
+            else:
+                chosen.append(f"{key}-{n * unit}")
+        if not chosen:
+            return None
+        result[field] = (";" if field == "vehicle_component" else ",").join(chosen)
+    return result if remaining == 0 else None
+
+
+def _box_component(state, token, rng):
+    """Resolve the component table's attribute weights and fixed event rolls."""
+    from . import upgrades
+    code, _, preset = token.partition("-")
+    model = upgrades._component_models().get(int(code))
+    if not model:
+        return False
+    weights = next(r for r in stc.table("vehicle_component_roll") if r["id"] == model["att_roll"])
+    values = next(r for r in stc.table("vehicle_component_att_value") if r["id"] == model["rank"])
+    stats = [k for k in values if k not in ("name", "id") and not k.endswith("_lv")]
+    rolls = []
+    if preset:
+        level, _, fixed = preset.partition("-")
+        if level != "0":
+            return False
+        for name in fixed.split(","):
+            if name.isdecimal():
+                rolls.append("skill:" + name)
+            elif name in stats:
+                rolls.append(f"{name}:{values[name]}")
+            else:
+                return False
+    else:
+        pool = {k: weights[k] for k in stats if weights[k] > 0}
+        for group in ("skill_group1", "skill_group2", "skill_group3"):
+            if weights[group + "_weight"] > 0:
+                pool[group] = weights[group + "_weight"]
+        for _ in range(weights["attr_num"]):
+            field = rng.choices(list(pool), weights=list(pool.values()))[0]
+            del pool[field]
+            if field in stats:
+                rolls.append(f"{field}:{values[field]}")
+            else:
+                choices = [pair.split(",") for pair in weights[field].split(";") if pair]
+                skill = rng.choices([k for k, _ in choices], weights=[int(w) for _, w in choices])[0]
+                rolls.append("skill:" + skill)
+    if len(rolls) != len(model["unlock_lv"].split(",")):
+        return False
+    rows = state.setdefault("vehicle_component_with_user_info", {})
+    iid = str(1 + max((int(row["id"]) for row in _values(rows)), default=0))
+    rec = dict.fromkeys(stats, "0")
+    rec.update(id=iid, user_id=str(state["user_info"]["user_id"]), component_id=code,
+               level="0", exp="0", skin="0", is_locked="0", unlocked_att="", skill="")
+    for i in range(5):
+        rec[f"roll_{i+1}"] = rolls[i] if i < len(rolls) else ""
+    if isinstance(rows, dict):
+        rows[iid] = rec
+    else:
+        rows.append(rec)
+    collected = state.setdefault("vehicle_component_collect_info", [])
+    if code not in collected:
+        collected.append(code)
+    return True
+
+
+def _box_grant(state, entries, rng):
+    from . import quests, mods
+    # These two inventory families are not created by the generic mail grant.
+    for entry in entries:
+        for part in str(entry.get("sangvis") or "").split(","):
+            if not part:
+                continue
+            model, _, amount = part.partition("-")
+            if int(model) not in mods._sangvis():
+                return None
+            for _ in range(int(amount or 1)):
+                mods.new_sangvis_record(state, int(model), state["user_info"]["user_id"])
+        for token in str(entry.get("vehicle_component") or "").split(";"):
+            if token and not _box_component(state, token, rng):
+                return None
+    package = quests._merge(entries)
+    if "vehicle_component" in package:
+        package["vehicle_component"] = ";".join(t["vehicle_component"] for t in entries if t.get("vehicle_component"))
+    if not package:
+        return None
+    return quests.quiet_records(state, quests.grant(state, package))
 
 
 @lru_cache(maxsize=1)

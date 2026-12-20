@@ -1,5 +1,5 @@
 {
- "version": "1.0.12",
+ "version": "1.0.13",
  "files": {
   "gfserver/voice_editor.py": {
    "base": "0f0e50817d8a5d09cbba0248e3df6ae01aaa49acfda245dfc5e4af0f1b67fa69",
@@ -11,11 +11,11 @@
   },
   "gfserver/account.py": {
    "base": "18ca63583599d77eaabb316c9527cb18d975a22f257cce8bfc287fe0a95e73be",
-   "sha256": "b5156a4ecc8a2203e2d44fc7326060e68b7bf5587b024c6b1f55388244ce28cd"
+   "sha256": "b8ee51e6d65ab88adb21c6667c437ac08b381fc30e0959fb07c3fb189b13672a"
   },
   "gfserver/handlers.py": {
    "base": "96d30d955083f9a2d372620251abc6053fde6660bcdf22138fef1e69f1e88179",
-   "sha256": "d05faea173f8d4c9ad449d3c7ba0fa05700fe08dbafccb29682d846fde63b53a"
+   "sha256": "f1f4c24236b04d47b3c6bcb369224336359ce0eddf543b473967969654b359c8"
   },
   "gfserver/paid_shop.py": {
    "base": "f09c1a59653584f983cd9f39d47f32542dce52de669a5e1f9417be0228db8ffe",
@@ -27,7 +27,7 @@
   },
   "gfserver/zero_check.py": {
    "base": null,
-   "sha256": "0a98acb027d0396b5e01ded7f960132833dded45db793ef77e6796ce26a7f9bd"
+   "sha256": "eca53e016c20d0bfd28d0a99bf1ac16c2331b8e28b3d795759f0088bbfaa7d88"
   },
   "terminal-ui/index.html": {
    "base": "196af42efba48963afd534bab74ef42c4ea30c483bfeeda7807491cb34902a6b",
@@ -83,7 +83,7 @@
   },
   "gfserver/quest_rules.py": {
    "base": null,
-   "sha256": "7a917da4a991f83ee70f080a7596255ded37a8d83bf1df225b5e4041666d9b71"
+   "sha256": "cbd9ec4c9fdb5645211e8c1049e007c8e08019e42baae51a31d11f8d3925f241"
   },
   "gfserver/quests.py": {
    "base": "02702d97bab795c513c609d5c7c39766eb6417a3a14129b850ef8ef03e006ed9",
@@ -91,7 +91,7 @@
   },
   "gfserver/workshop.py": {
    "base": "8804fa0a3dc0c209daa13dc2aa1fdef336cfd6623974ced4b37010e190208272",
-   "sha256": "f441ab29335515a1ae4d4516f38b3b955c9b99ee75d89de130085d65ec23ffdc"
+   "sha256": "5cdfaa390776b17b6b91e8bd72576177a1668da503e98298fe2d11537632d83e"
   },
   "gfserver/returnback.py": {
    "base": "ff247278aa816a580b87ce18d0308f4d801365c58656751d1e15ff5bcd24878b",
@@ -99,7 +99,7 @@
   },
   "gfserver/upgrades.py": {
    "base": "8da8c9390b25fbb41184a40307f4234fae743ab68cbb8170c4e96f30e9fa5bb0",
-   "sha256": "6156a33a2a12dd56750f815e4c4c743af9cd3d94f8b80d3d4e000c2c69a9a6bb"
+   "sha256": "165f423dcdf77b980f7e9ade1c7dec362318ce938ca973a7db42ff6fefb9ab28"
   },
   "gfserver/recruit.py": {
    "base": "14f1f72d1ed391d5844c710fb3412072dd0abe427a9ad2e7c01de3f6b33e0ad6",
@@ -107,7 +107,7 @@
   },
   "gfserver/squads.py": {
    "base": "6a954666336a97e0e6384b2e212c91812f9e85a07fdb261c1fbc965c2b4dbed1",
-   "sha256": "a5f237639653ec141d7e885cc59b092a990c15746b112910d7df81f5238d767e"
+   "sha256": "90ea47e80f54782f9b509213922fe765dab85998597c1ca5a1f80927d8cb489d"
   },
   "terminal-ui/terminal.js": {
    "base": "ac8b42146e721040b9f21f3e27d581642de5104c3950928acca3a5b733f6dfa3",

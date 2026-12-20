@@ -961,6 +961,9 @@ def explore_start(state, body, now=None, rng=None):
     explore_settle(state, now)
     e = _explore(state)
     tt = _time_types().get(int(e.get("time_type") or 1)) or _time_types()[1]
+    if e.get("run") or any(int(state["user_info"].get(k) or 0) < int(tt.get(k) or 0)
+                           for k in ("mp", "ammo", "mre", "part")):
+        return None
     from . import squads
     queue = [int(i) for i in e["items"] or [] if str(i).strip().lstrip("-").isdigit()]
     item_id = queue.pop(0) if queue else 0
@@ -1439,7 +1442,9 @@ def sangvis_mall_buy(state, body, now=None):
     from . import mods, quests, squads, stc
     body = body or {}
     row = next((r for r in stc.table("sangvis_exchange_mall") if str(r["id"]) == str(body.get("mall_id"))), None)
-    num = max(1, int(body.get("num") or 1))
+    num = _facility_int(body.get("num", 1))
+    if num <= 0:
+        return None
     stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(now or time.time())))
     if row is None or not (str(row["start_time"]) <= stamp <= str(row["end_time"] or "9999")):
         return None
@@ -2036,15 +2041,27 @@ def cafe_list(state, body):
 def cafe_unlock(state, body):
     from . import squads, stc
     body = body or {}
-    kind = "comic" if int(body.get("type") or 0) == 1 else "pv"
+    kind_id = _facility_int(body.get("type", 0))
+    if kind_id < 0:
+        return None
+    kind = "comic" if kind_id == 1 else "pv"
     row = next((r for r in stc.catch(CAFE_TABLES[kind]) if str(r["id"]) == str(body.get("id"))), None)
     owned = _cafe(state).setdefault(kind, [])
     if row is None or int(row["id"]) in owned:
         return None
+    costs = {}
     for part in str(row.get("cost") or "").split(";"):
+        if not part.strip() or part.strip() == "0":
+            continue
         item, _, n = part.partition("-")
-        if item.strip().isdigit() and n.strip().isdigit():
-            squads._spend(state, item.strip(), int(n))
+        key, amount = item.strip(), _facility_int(n.strip())
+        if _facility_int(key) <= 0 or amount < 0:
+            return None
+        costs[key] = costs.get(key, 0) + amount
+    if any(int(squads._item(state, key)["number"]) < amount for key, amount in costs.items()):
+        return None
+    for key, amount in costs.items():
+        squads._spend(state, key, amount)
     owned.append(int(row["id"]))
     return {"prize": _prize(state, row.get("prize_id"))}
 
@@ -2808,12 +2825,20 @@ def recover_energy(state, body, now=None):
 
 def exchange_energy(state, body):
     from . import squads, stc
-    n = max(0, int((body or {}).get("add_num") or 0))
+    n = _facility_int((body or {}).get("add_num"))
+    if n <= 0:
+        return None
     rate = next((r["parameter_value"] for r in stc.catch("game_config_info")
                  if r["parameter_name"] == "vehicle_energy_exchange"), "1,1,1,1")
     info = state["user_info"]
-    for key, per in zip(("mp", "ammo", "mre", "part"), str(rate).split(",")):
-        info[key] = str(max(0, int(info.get(key) or 0) - n * int(per)))
+    rates = [_facility_int(per.strip()) for per in str(rate).split(",")]
+    if len(rates) != 4 or min(rates) < 0:
+        return None
+    balances = {k: int(info.get(k) or 0) - n * per
+                for k, per in zip(("mp", "ammo", "mre", "part"), rates)}
+    if min(balances.values()) < 0:
+        return None
+    info.update({k: str(v) for k, v in balances.items()})
     item = squads._item(state, ENERGY_ITEM)
     item["number"] = str(int(item["number"]) + n)
     return {}

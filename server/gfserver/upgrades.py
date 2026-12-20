@@ -32,8 +32,9 @@ from functools import lru_cache
 
 from . import stc, tactics
 from .factory import BUILD_RESOURCES, _add
-from .inventory import _remove_keyed, start_skill_training, training_material
-from .workshop import coalition_hp, sync_coalition_hp, STAT_KEYS, _find, _talents, _values, equips, fairies
+from .inventory import _remove_keyed, start_skill_training
+from .workshop import (coalition_hp, sync_coalition_hp, STAT_KEYS, _find, _talents, _values,
+                       equips, fairies, owned_instances, valid_materials)
 
 MAX_MOD = 3
 MOD_OFFSET = 20000      # a doll's Neural Upgrade row: the save holds this id from the first step on
@@ -303,10 +304,10 @@ def sangvis_advance(state, body):
 def sangvis_resolution(state, body):
     body = body or {}
     s = _unit(state, "sangvis", body)
-    used = [str(i) for i in body.get("sangvis_list") or [] if str(i) != str((s or {}).get("id"))]
-    if s is None:
+    used = body.get("sangvis_list", [])
+    if s is None or not valid_materials(state, "sangvis", s["id"], used):
         return None
-    if training_material(state, "sangvis", used):
+    if int(s.get("sangvis_resolution") or 0) >= MAX_RESOLUTION:
         return None
     level = str(min(MAX_RESOLUTION, int(s.get("sangvis_resolution") or 0) + max(1, len(used))))
     previous = coalition_hp(s)
@@ -326,7 +327,12 @@ def sangvis_skill_upgrade(state, body):
     field = "skill_advance" if skill == 4 else f"skill{skill}"
     model = next((row for row in stc.table("sangvis") if int(row["id"]) == int(s["sangvis_id"])), {})
     group = int(model.get(field) or 0)
-    table = "mission_skill_config" if skill == 2 and int(model.get("skill2_type") or 0) == 2 else "battle_skill_config"
+    skill_type = int(model.get("skill2_type") or 0) if skill == 2 else 0
+    if skill_type == 3:
+        # The second skill references an assist squad, whose first skill owns the training rows.
+        from .squads import squad_rows
+        group = int(squad_rows().get(group, {}).get("skill1") or 0)
+    table = "mission_skill_config" if skill_type == 2 else "battle_skill_config"
     return start_skill_training(state, body, "sangvis", s, skill, field, group, table)
 
 
@@ -465,8 +471,10 @@ def unlock_memoir(state, body):
     rows = state.setdefault("gun_memoir_list", [])
     if any(str(r["gun_id"]) == gid and str(r["stage_id"]) == stage for r in rows):
         return {}
-    rows.append({"gun_id": gid, "stage_id": stage})
     story = next((r for r in stc.catch("mindupdate_story_info") if str(r["gun_id"]) == gid and str(r["stage_id"]) == stage), None)
+    if story is None:
+        return None
+    rows.append({"gun_id": gid, "stage_id": stage})
     prize = quests.prizes().get(int((story or {}).get("prize_id") or 0))
     return quests.grant(state, quests._reward(prize)) if prize else {}
 
@@ -482,7 +490,8 @@ def squad_up_skill(state, body):
 
     sid, slot, skill, target = (squads.training_number(body, key) for key in
                                ("squad_with_user_id", "skill_slot", "skill", "to_level"))
-    q = squads._squad(state, sid)
+    units = owned_instances(state, "squad", [sid])
+    q = units.get(str(sid)) if units else None
     if not q or skill not in (1, 2, 3) or int(q.get("rank_end_time") or 0):
         return None
     quick = body.get("if_quick", False)
@@ -536,10 +545,15 @@ def squad_finish_skill(state, body, *, quick=False):
     from .inventory import TRAINING_CONTRACT
     slot = squads.training_number(body, "skill_slot")
     acts = state.get("squad_skill_act_info") or []
-    act = next((a for a in acts if int(a["squad_skill_slot"]) == slot), None)
-    if not act or slot <= 0:
+    matches = [a for a in acts if squads.training_number(a, "squad_skill_slot") == slot]
+    if slot <= 0 or len(matches) != 1:
         return None
-    q = squads._squad(state, act["squad_with_user_id"])
+    act = matches[0]
+    sid = str(act.get("squad_with_user_id"))
+    if str(body.get("squad_with_user_id", sid)) != sid or squads.training_number(act, "end_time") <= 0:
+        return None
+    units = owned_instances(state, "squad", [sid])
+    q = units.get(sid) if units else None
     key = "skill" + str(act.get("skill"))
     if not q or key not in ("skill1", "skill2", "skill3"):
         return None
@@ -581,10 +595,14 @@ def component_lock(state, body):
 
 
 def unlock_tech_node(state, body):
-    node = int((body or {}).get("node_id") or 0)
+    from .squads import training_number
+    node = training_number(body, "node_id")
+    tech = next((t for t in stc.table("vehicle_tech_tree") if int(t["id"]) == node), None)
+    if tech is None:
+        return None
     vehicles = state.get("vehicle_with_user_info") or {}
     rows = vehicles.values() if isinstance(vehicles, dict) else vehicles
-    v = next((r for r in rows if int(r.get("vehicle_id") or 0) == node // 10000), None)
+    v = next((r for r in rows if int(r.get("vehicle_id") or 0) == int(tech["vehicle_id"])), None)
     if v is None:
         return None
     nodes = [x for x in str(v.get("unlocked_nodes") or "").split(",") if x]
@@ -756,10 +774,19 @@ def fairy_mod_exp(state, body):
     rows = {int(r["id"]): r for r in stc.table("fairy")}
     item, _, per = next((r["parameter_value"] for r in stc.catch("game_config_info")
                          if r["parameter_name"] == "fairy_mindupdate_expitem"), "55-500").partition("-")
-    food = [str(i) for i in body.get("food") or [] if str(i) != str(f["id"])]
-    if training_material(state, "fairy", food):
+    food = body.get("food", [])
+    amount = str(body.get("item_num", 0))
+    if not valid_materials(state, "fairy", f["id"], food):
         return None
-    gained = int(per or 0) * squads._spend(state, item, int(body.get("item_num") or 0))
+    if not amount.isascii() or not amount.isdecimal() or len(amount) > 18:
+        return None
+    qty = int(amount)
+    if not food and not qty:
+        return None
+    if qty and qty > next((int(i["number"]) for i in state.get("item_with_user_info") or []
+                           if str(i.get("item_id")) == item), 0):
+        return None
+    gained = int(per or 0) * squads._spend(state, item, qty)
     for fid in food:
         eaten = _find(state.get("fairy_with_user_info"), fid)
         if eaten is not None:
@@ -781,14 +808,31 @@ def sangvis_develop_chip(state, body, now=None):
     from . import squads
     body, now = body or {}, int(now or time.time())
     row = next((r for r in stc.table("sangvis_chip") if str(r["id"]) == str(body.get("chip_id"))), None)
-    chips = state.setdefault("sangvis_chip_with_user_info", [])
+    chips = state.get("sangvis_chip_with_user_info") or []
     if row is None or any(str(c["chip_id"]) == str(row["id"]) for c in chips):
         return None
-    if not tactics.value("free_workshop"):
-        squads._spend(state, "506", int(row.get("dev_battery_num") or 0))
-        for item, n in (body.get("select_item") or {}).items():
-            squads._spend(state, item, int(n or 0))
-    end = now if body.get("if_quick") or tactics.value("instant") else now + int(row.get("dev_time") or 0)
+    quick = body.get("if_quick", 0)
+    if type(quick) is not bool and str(quick) not in ("0", "1"):
+        return None
+    selected = body.get("select_item") or {}
+    if not isinstance(selected, dict):
+        return None
+    charges = {}
+    battery = int(row.get("dev_battery_num") or 0)
+    if battery:
+        charges[squads.BATTERY] = battery
+    for item in selected:
+        count = squads.training_number(selected, item)
+        if count < 0 or not str(item).isascii() or not str(item).isdecimal():
+            return None
+        if str(selected[item]) != str(count):
+            return None
+        if count:
+            charges[str(item)] = charges.get(str(item), 0) + count
+    if squads.charge_training(state, charges) is None:
+        return None
+    end = now if int(quick) or tactics.value("instant") else now + int(row.get("dev_time") or 0)
+    state["sangvis_chip_with_user_info"] = chips
     chips.append({"user_id": str(state["user_info"].get("user_id", "")), "chip_id": str(row["id"]),
                   "dev_time": str(end), "sangvis_with_user_id": "0", "chip_slot": "0"})
     return "1"
